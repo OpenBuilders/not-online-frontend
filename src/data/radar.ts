@@ -1,18 +1,33 @@
+import type { RadarItem } from '@/api/radar';
 import type { GlossarySection } from '@/data/smmGlossary';
-import { RADAR_ITEMS, type CallType, type EventType, type RadarItem } from '@/data/radarEvents';
 
 /**
- * Radar's data layer over the real listings (radarEvents.ts, generated):
- * the date maths, the cities, what counts as live, and the glossary.
+ * What the app knows about Radar's listings that is not a record: the
+ * kinds there are and their icons, the date maths, what counts as live,
+ * and the glossary. The records themselves come through @/api/radar.
  */
 
-export { RADAR_ITEMS };
-export type { CallType, EventType, RadarGroup, RadarItem, RadarType } from '@/data/radarEvents';
+export type RadarGroup = 'event' | 'call';
+export type EventType = 'exhibition' | 'fair' | 'biennial' | 'art week' | 'auction';
+export type CallType = 'open call' | 'residency' | 'grant' | 'prize' | 'education';
+export type RadarType = EventType | CallType;
+export type { PickFeature, RadarItem } from '@/api/radar';
 
 export const EVENT_TYPES: EventType[] = ['exhibition', 'fair', 'biennial', 'art week', 'auction'];
 export const CALL_TYPES: CallType[] = ['open call', 'residency', 'grant', 'prize', 'education'];
-
-export const ITEM_BY_ID: Record<string, RadarItem> = Object.fromEntries(RADAR_ITEMS.map((i) => [i.id, i]));
+/** The line icon each type wears in a list of types (the type filter): a Material Symbols name. */
+export const TYPE_ICON: Record<RadarType, string> = {
+  exhibition: 'wall_art',
+  fair: 'festival',
+  biennial: 'event_repeat',
+  'art week': 'date_range',
+  auction: 'gavel',
+  'open call': 'campaign',
+  residency: 'cottage',
+  grant: 'payments',
+  prize: 'workspace_premium',
+  education: 'school',
+};
 
 // ---- dates ------------------------------------------------------------------
 
@@ -47,51 +62,7 @@ export function keyDate(item: RadarItem): string {
   return item.start && item.start < TODAY ? TODAY : (item.start ?? '9999-12-31');
 }
 
-// ---- NOT picks ----------------------------------------------------------------
-
-/**
- * Organisers we stand behind, by their Index name. Empty on purpose: on
- * real institutions a NOT pick is a public endorsement, and that list is
- * ours to write by hand, not something to infer. Add names here and the
- * stickers, the map rings and the "NOT picks only" filter all appear.
- */
-export const NOT_PICKS: string[] = [];
-export const isNotPick = (item: RadarItem) => NOT_PICKS.includes(item.inst);
-
 // ---- cities -----------------------------------------------------------------
-
-export interface RadarCity {
-  id: string;
-  name: string;
-  country: string;
-  lat: number;
-  lng: number;
-  count: number;
-}
-
-/**
- * Every city with something in it, placed at the middle of its pins (a
- * city's own centre when nothing in it is placed closer), busiest first.
- */
-export const CITIES: RadarCity[] = (() => {
-  const by = new Map<string, RadarItem[]>();
-  RADAR_ITEMS.forEach((i) => i.lat !== null && by.set(i.cityId, [...(by.get(i.cityId) ?? []), i]));
-  return [...by.entries()]
-    .map(([id, list]) => {
-      const placed = list.filter((i) => i.lat !== null && i.lng !== null);
-      const home = list.find((i) => i.city.toLowerCase().replace(/[^a-z]+/g, '-') === id) ?? list[0];
-      return {
-        id,
-        name: home.city,
-        country: home.country,
-        lat: placed.reduce((s, i) => s + i.lat!, 0) / placed.length,
-        lng: placed.reduce((s, i) => s + i.lng!, 0) / placed.length,
-        count: list.length,
-      };
-    })
-    .sort((a, b) => b.count - a.count);
-})();
-export const CITY_BY_ID: Record<string, RadarCity> = Object.fromEntries(CITIES.map((c) => [c.id, c]));
 
 /** The cities with a drawn local map (cityMaps.ts), in the order the picker lists them. */
 export const MAPPED_CITY_IDS = [
@@ -130,14 +101,13 @@ export const RADAR_GLOSSARY: GlossarySection[] = [
     id: 'doors',
     tone: 'ink',
     label: 'getting in',
-    kicker: 'the four doors in the index',
+    kicker: 'the two ways in, and the ones we leave out',
     terms: [
-      { term: 'open to anyone', body: 'an open call, open show or competition. **you can apply today**, sometimes with a fee.' },
-      { term: 'apply', body: 'an open application with conditions: age, country, years of practice. **read the small print first**.' },
-      { term: 'through someone', body: 'needs a gallery, a curator, a nomination or **your country\'s arts fund** to put you forward.' },
-      { term: 'invitation only', body: 'they choose. the way in is **a track record they notice**, not a form.' },
+      { term: 'for everyone', body: 'an open call, open show or competition. **you can apply today**, sometimes with a fee.' },
+      { term: 'through apply', body: 'an application with conditions: age, country, years of practice. **read the small print first**.' },
+      { term: 'through someone', body: 'needs a gallery, a curator, a nomination or **your country\'s arts fund** to put you forward. not listed: you cannot act on it alone.' },
+      { term: 'invitation only', body: 'they choose. the way in is **a track record they notice**, not a form. not listed either.' },
       { term: 'nomination', body: 'someone already inside **puts your name forward**. you usually cannot nominate yourself.' },
-      { term: 'tier', body: 'A, B or C: **weight within its own field**. an A school and an A fair are heavy in different ways.' },
     ],
   },
   {

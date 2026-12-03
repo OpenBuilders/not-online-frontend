@@ -1,0 +1,266 @@
+/* Over the whole window, list and rail alike. */
+.scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(13, 13, 15, 0.5);
+  animation: fade 0.16s ease-out;
+}
+.sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(420px, 100%);
+  max-height: 100%;
+  border-radius: 18px;
+  background: var(--c-white);
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.08),
+    0 24px 60px rgba(0, 0, 0, 0.35);
+  color: var(--c-ink);
+  animation: rise 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+.close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background: var(--c-paper-3);
+  color: var(--c-ink);
+  cursor: pointer;
+}
+.close:hover {
+  background: var(--c-ink);
+  color: var(--c-white);
+}
+.close:active {
+  background: var(--c-near-black);
+  color: var(--c-white);
+}
+.close:focus-visible,
+.save:focus-visible,
+.go:focus-visible {
+  outline: 2px solid var(--c-select);
+  outline-offset: 2px;
+}
+
+/* The words scroll; the name of the thing and the two buttons stay. */
+.scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px 14px 12px;
+}
+.top {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  /* Clear of the close button. */
+  padding-right: 36px;
+}
+.thumb {
+  --thumb: 88px;
+  width: var(--thumb);
+  height: var(--thumb);
+  line-height: 0;
+}
+.topText {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  min-width: 0;
+}
+/* The mark is white for the dark cards it usually sits on. */
+.topText .pickMark {
+  margin: 4px 8px 0;
+  color: var(--c-ink);
+}
+.title {
+  margin: 0;
+  font-family: 'Archivo', sans-serif;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.4px;
+  text-wrap: balance;
+}
+.checked {
+  display: inline-flex;
+  margin-left: 5px;
+  vertical-align: -2px;
+  color: var(--c-accent-shade-2);
+}
+
+.facts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+  padding: 12px 0 0;
+  list-style: none;
+}
+.fact {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  align-items: start;
+  gap: 9px;
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+.factIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 19px;
+  color: var(--c-dim);
+}
+.door {
+  margin: 0;
+}
+.note {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.good {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+.goodLabel {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--c-muted);
+}
+.goodChip {
+  border: 1px solid rgba(0, 0, 0, 0.16);
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+  padding: 10px 14px 14px;
+}
+.save,
+.go {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 44px;
+  border-radius: 999px;
+  padding: 0 18px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+/* Saving is the quiet one of the two: an outline, and pink once it is saved. */
+.save {
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  background: var(--c-white);
+  color: var(--c-ink);
+}
+.save svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+.save:hover {
+  border-color: var(--c-ink);
+}
+.save:active {
+  background: var(--c-paper-3);
+}
+.saved svg {
+  fill: var(--c-accent-2);
+  stroke: var(--c-accent-2);
+}
+/* The way out is the one main thing to do here. */
+.go {
+  border: 1px solid var(--c-ink);
+  background: var(--c-ink);
+  color: var(--c-white);
+}
+.go:hover {
+  border-color: var(--c-accent);
+  background: var(--c-accent);
+  color: #0d1a00;
+}
+.go:active {
+  border-color: var(--c-accent-shade-1);
+  background: var(--c-accent-shade-1);
+  color: #0d1a00;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scrim,
+  .sheet {
+    animation: none;
+  }
+}
+
+/* Phone: in the middle of the window, as wide as it goes. However tall it
+   gets, it keeps 104px clear above and below: the pink close button floats
+   over the last 100px, and the same margin on top keeps it centred. */
+@media (max-width: 760px) {
+  .scrim {
+    padding: 10px;
+  }
+  .sheet {
+    width: 100%;
+    max-height: calc(100% - 188px);
+  }
+}

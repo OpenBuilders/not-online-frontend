@@ -1,0 +1,13 @@
+/* A small sticker: die-cut white edge, a slight tilt, a soft shadow, the
+   same idea as the desktop's own stickers. 3:2, at text size by default. */
+.flag {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 16px;
+  height: 11px;
+  border-radius: 2px;
+  box-shadow:
+    0 0 0 1.5px #fff,
+    0 1px 3px 1px rgba(0, 0, 0, 0.3);
+  transform: rotate(-5deg);
+}

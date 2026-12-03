@@ -1,0 +1,168 @@
+/*
+  Floats over the list instead of pushing it: the list is the thing being
+  read while this is open, so it must not move (the media kit's hint panel
+  works the same way, HintBulb.module.css). Where it hangs is set by the
+  window (RadarWindow.module.css).
+*/
+.panel {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  border-radius: 14px;
+  background: var(--c-white);
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.06),
+    0 18px 40px rgba(0, 0, 0, 0.22);
+  color: var(--c-ink);
+  animation: drop 0.16s ease-out;
+}
+@keyframes drop {
+  from {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel {
+    animation: none;
+  }
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 9px 4px 14px;
+  font-family: 'Archivo', sans-serif;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  text-transform: uppercase;
+}
+.close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 50%;
+  background: var(--c-paper-3);
+  color: var(--c-ink);
+  cursor: pointer;
+}
+.close:hover {
+  background: var(--c-ink);
+  color: var(--c-white);
+}
+.close:active {
+  background: var(--c-near-black);
+  color: var(--c-white);
+}
+.close:focus-visible {
+  outline: 2px solid var(--c-select);
+  outline-offset: 2px;
+}
+
+.scroll {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 14px 14px;
+}
+
+/* What the page is: the one paragraph at reading size. */
+.what {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+/* How to work with it: a line each, a short dash before every one. */
+.how {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--c-dim);
+}
+.how li {
+  position: relative;
+  padding-left: 14px;
+}
+.how li::before {
+  content: '';
+  position: absolute;
+  top: 0.66em;
+  left: 0;
+  width: 7px;
+  height: 1.5px;
+  background: var(--c-ink);
+}
+
+/* The NOT pick mark as it is drawn, then what it means. On ink, because
+   the mark is white and the cards it sits on are dark. */
+.pickRow {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 12px 0 0;
+  border-radius: 10px;
+  background: #0d0d0f;
+  padding: 10px 12px 10px 16px;
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: rgba(255, 255, 255, 0.88);
+}
+.pickRow .pick {
+  margin: 0;
+}
+
+.sub {
+  margin: 14px 0 7px;
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+  padding-top: 10px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--c-muted);
+}
+
+/* The kinds, icon and name, two to a line. */
+.kinds {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+}
+.kinds li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.kinds li > :first-child {
+  flex-shrink: 0;
+  color: var(--c-dim);
+}
+
+@media (max-width: 760px) {
+  .what {
+    font-size: 14px;
+  }
+  .how,
+  .pickRow,
+  .kinds {
+    font-size: 13px;
+  }
+}

@@ -1,0 +1,122 @@
+/* On black, like the maps it stands in for. --hue is the half of Radar
+   it belongs to: lime for going, pink for applying. */
+.strip {
+  --hue: var(--c-accent);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-radius: 12px;
+  background: #0b0b0c;
+  padding: 8px 10px;
+}
+.lime {
+  --hue: var(--c-accent);
+}
+.pink {
+  --hue: var(--c-accent-2);
+}
+
+.dots {
+  width: 100%;
+  min-height: 32px;
+}
+.dots svg {
+  display: block;
+}
+
+.hit {
+  fill: transparent;
+}
+.floor {
+  fill: rgba(255, 255, 255, 0.13);
+}
+.lit {
+  fill: var(--hue);
+  transition: fill 0.15s;
+}
+.colHit {
+  cursor: pointer;
+}
+.colHit:hover .floor {
+  fill: rgba(255, 255, 255, 0.3);
+}
+/* Something is picked and this column is not part of it. */
+.colOff .lit {
+  fill: rgba(255, 255, 255, 0.28);
+}
+
+/* ---- names under the dots ---- */
+.labels {
+  position: relative;
+  height: 22px;
+}
+.twoRows {
+  height: 48px;
+}
+.point,
+.band {
+  position: absolute;
+  top: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: #0b0b0c;
+  padding: 0 8px;
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.78);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.point {
+  transform: translateX(-50%);
+}
+/* A region names a stretch: a bar as wide as its part of the line. */
+.band {
+  border-radius: 8px;
+  overflow: hidden;
+  padding: 0 4px;
+}
+.band span {
+  color: rgba(255, 255, 255, 0.45);
+  font-variant-numeric: tabular-nums;
+}
+.point:hover,
+.band:hover {
+  border-color: var(--hue);
+  color: #fff;
+}
+.point.on,
+.band.on,
+.point.on:hover,
+.band.on:hover {
+  border-color: var(--hue);
+  background: var(--hue);
+  color: #0b0b0c;
+}
+.band.on span {
+  color: rgba(11, 11, 12, 0.6);
+}
+.pink .point.on,
+.pink .band.on {
+  color: #fff;
+}
+.pink .band.on span {
+  color: rgba(255, 255, 255, 0.75);
+}
+.point:focus-visible,
+.band:focus-visible {
+  outline: 2px solid var(--c-select);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lit {
+    transition: none;
+  }
+}

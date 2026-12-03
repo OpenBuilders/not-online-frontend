@@ -114,7 +114,7 @@ export function RadarBeamWidget({ desktopRef }: RadarBeamWidgetProps) {
   }, [dots]);
 
   return (
-    <WidgetShell id="widgetRadarBeam" desktopRef={desktopRef} x={620} y={330} dragAnywhere>
+    <WidgetShell id="widgetRadarBeam" desktopRef={desktopRef} x={1140} y={560} dragAnywhere>
       {(hasMoved) => (
         <StickerFrame
           color="dark"
@@ -126,7 +126,7 @@ export function RadarBeamWidget({ desktopRef }: RadarBeamWidgetProps) {
               hasMoved.current = false;
               return;
             }
-            openWindow({ kind: 'radar', title: 'nothing radar', width: 1060, height: 680, singleton: true });
+            openWindow({ kind: 'radar', title: 'radar', width: 1060, height: 680, singleton: true });
           }}
         >
           <div className={styles.face}>

@@ -1,5 +1,6 @@
 import { MaterialIcon } from '@/components/shared/MaterialIcon';
-import { CITY_BY_ID, type RadarItem } from '@/data/radar';
+import type { RadarItem } from '@/data/radar';
+import { useCatalogue } from './catalogue';
 import { RadarCard } from './RadarCard';
 import styles from './GridView.module.css';
 import type { RadarQuery, useFavourites } from './radarQuery';
@@ -12,19 +13,18 @@ interface GridViewProps {
   emptyKind?: 'search' | 'favourites';
 }
 
-/** The plain one: every card, in a grid, in the order the sort put them. */
+/**
+ * The plain one: every card, in a grid, in the order the sort put them.
+ * All of them at once, with no "show more" to press: a card off screen is
+ * not rendered until it comes near (ListCard.module.css), so the whole
+ * list costs no more than its first screen.
+ */
 export function GridView({ items, favourites, query, emptyKind = 'search' }: GridViewProps) {
   if (items.length === 0) return <Empty kind={emptyKind} query={query} />;
-
   return (
     <div className={styles.grid}>
       {items.map((item) => (
-        <RadarCard
-          key={item.id}
-          item={item}
-          saved={favourites.has(item.id)}
-          onToggleSave={() => favourites.toggle(item.id)}
-        />
+        <RadarCard key={item.id} item={item} saved={favourites.has(item.id)} onToggleSave={() => favourites.toggle(item.id)} />
       ))}
     </div>
   );
@@ -35,17 +35,18 @@ export function GridView({ items, favourites, query, emptyKind = 'search' }: Gri
  * filters — and names it, so the way out is obvious.
  */
 export function Empty({ kind, query }: { kind: 'search' | 'favourites'; query: RadarQuery }) {
+  const { cityById } = useCatalogue();
   if (kind === 'favourites') {
     return (
       <div className={styles.empty}>
         <MaterialIcon name="favorite" size={30} />
         <p className={styles.emptyTitle}>Nothing saved yet</p>
-        <p className={styles.emptyBody}>Tap the heart on anything in the gallery and it waits for you here.</p>
+        <p className={styles.emptyBody}>Tap the heart on any show, call or spot and it waits for you here.</p>
       </div>
     );
   }
   const why = [
-    query.scope === 'local' && `only ${CITY_BY_ID[query.city]?.name ?? query.city}`,
+    query.scope === 'local' && `only ${cityById[query.city]?.name ?? query.city}`,
     query.notPickOnly && 'only NOT picks',
     query.type && `only ${query.type}`,
   ].filter(Boolean);

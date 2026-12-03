@@ -1,63 +1,102 @@
-import { Suspense, lazy, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { CircleJoinCta } from '@/components/cta/CircleJoinCta';
+import { AeroButton } from '@/components/shared/AeroButton';
 import { MaterialIcon } from '@/components/shared/MaterialIcon';
-import { SiteSelect } from '@/components/shared/SiteSelect';
-import {
-  CALL_TYPES,
-  CITY_BY_ID,
-  EVENT_TYPES,
-  MAPPED_CITY_IDS,
-  NOT_PICKS,
-  RADAR_GLOSSARY,
-  RADAR_ITEMS,
-  type RadarGroup,
-  type RadarType,
-} from '@/data/radar';
-import { SPOTS } from '@/data/spots';
+import { SiteSelect, type SiteSelectOption } from '@/components/shared/SiteSelect';
+import { CALL_TYPES, EVENT_TYPES, MAPPED_CITY_IDS, TYPE_ICON, type RadarItem, type RadarType } from '@/data/radar';
 import { cx } from '@/lib/cx';
-import { GlossaryTab } from '@/components/windows/smm/GlossaryTab';
+import { useAppState } from '@/state/AppStateContext';
+import { useCatalogue } from './catalogue';
+import { DateBadge } from './DateBadge';
+import { DetailSheet } from './DetailSheet';
 import { FeedView } from './FeedView';
+import { Flag } from './Flag';
+import { FoldHead } from './FoldHead';
 import { GridView } from './GridView';
-import { MapView } from './MapView';
-import { NetworkTab } from './NetworkTab';
-import { SpotCard, SpotsTab } from './SpotsTab';
-import { DEFAULT_QUERY, runQuery, useFavourites, type RadarQuery, type Scope, type SortKey, type ViewKey } from './radarQuery';
+import grid from './GridView.module.css';
+import { KindSegments, type Segment } from './KindSegments';
+import { LayoutSwitch, type LayoutOption } from './LayoutSwitch';
+import { readLayout, writeLayout } from './layoutStore';
+import { PageInfo } from './PageInfo';
+import { PaidGate } from './PaidGate';
+import { PickFeature } from './PickFeature';
+import { TYPE_ABOUT } from './kindAbout';
+import { PreviewDock } from './PreviewDock';
+import { RadarData } from './RadarData';
+import { RadarCard } from './RadarCard';
+import { ShareSpotForm } from './ShareSpotForm';
+import { Shelves } from './Shelves';
+import { SpotCard } from './SpotCard';
+import { SpotsTab } from './SpotsTab';
+import {
+  DEFAULT_QUERY,
+  isPristine,
+  placeLine,
+  runQuery,
+  shelvesFor,
+  useFavourites,
+  type RadarQuery,
+  type SortKey,
+} from './radarQuery';
 import styles from './RadarWindow.module.css';
+import { isFullSizeIcon, typeIcon } from './typeIcon';
+import { useFootSlot } from './useFootSlot';
+import { useIsPhone } from './useIsPhone';
 
-// 357 institutions: fetched when the tab is first opened, not with the desktop.
-const IndexTab = lazy(() => import('./IndexTab').then((m) => ({ default: m.IndexTab })));
+type Section = 'on' | 'favourites';
+type Page = 'events' | 'spots' | 'calls';
 
-type Tab = 'gallery' | 'spots' | 'favourites' | 'useful';
-type Useful = 'index' | 'network' | 'glossary';
-
-const TABS: { id: Tab; label: string; icon: string }[] = [
-  { id: 'gallery', label: 'Gallery', icon: 'travel_explore' },
-  { id: 'spots', label: 'Spots', icon: 'pin_drop' },
+const SECTIONS: { id: Section; label: string; icon: string }[] = [
+  { id: 'on', label: 'On radar', icon: 'explore' },
   { id: 'favourites', label: 'Favourites', icon: 'favorite' },
-  { id: 'useful', label: 'Useful', icon: 'lightbulb' },
 ];
 
-/** The reference shelf: one rail entry, three things on it. */
-const USEFUL: { id: Useful; label: string; hint: string }[] = [
-  { id: 'index', label: 'Where you can get in', hint: 'open calls and applications' },
-  { id: 'network', label: 'How the field is wired', hint: 'who pays for what' },
-  { id: 'glossary', label: 'Glossary', hint: 'the words on invitations' },
+/**
+ * On radar has three pages, three answers to "what is there for me right
+ * now": what is showing (dated), where artists actually go (undated,
+ * personal), and what you can enter this round (calls with a deadline).
+ * They are told apart rather than merged. (Who keeps taking applications
+ * round after round, the Organisations index, is parked: parked/IndexTab.)
+ */
+const PAGES: { id: Page; label: string; hint: string }[] = [
+  { id: 'events', label: 'Events', hint: 'Shows, fairs and biennials' },
+  { id: 'spots', label: 'Spots', hint: 'Places artists actually go to' },
+  { id: 'calls', label: 'Apply', hint: 'Calls, residencies and grants' },
 ];
 
-const VIEWS: { id: ViewKey; label: string; icon: string }[] = [
-  { id: 'grid', label: 'Grid', icon: 'grid_view' },
-  { id: 'map', label: 'Map', icon: 'public' },
-  { id: 'feed', label: 'Feed', icon: 'view_agenda' },
+/**
+ * How a listing is laid out. By kind first: it is the layout every list
+ * opens in. The map is parked, not deleted (parked/MapView.tsx).
+ * (v2: By kind became the default, so v1's remembered "List" is left behind.)
+ */
+type Layout = 'list' | 'kind' | 'date';
+const LAYOUT_KEY = 'nothing.radar.eventsLayout.v2';
+const LAYOUTS: LayoutOption<Layout>[] = [
+  { id: 'kind', label: 'By kind', icon: 'category' },
+  { id: 'list', label: 'List', icon: 'view_agenda' },
+  { id: 'date', label: 'By date', icon: 'calendar_month' },
 ];
 
-const SORTS: { value: SortKey; label: string }[] = [
-  { value: 'soonest', label: 'soonest first' },
-  { value: 'biggest', label: 'biggest names first' },
-  { value: 'az', label: 'A to Z' },
-];
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-const GROUPS: { id: RadarGroup; label: string; hint: string }[] = [
-  { id: 'event', label: 'Where to go', hint: 'shows, fairs, biennials' },
-  { id: 'call', label: 'Where to apply', hint: 'open calls, grants, residencies' },
+/** A listing as one line of a by-kind segment: its name, then its date, its flag and where. */
+const toRow = (i: RadarItem) => ({
+  id: i.id,
+  title: i.title,
+  country: i.precision === 'none' ? '' : i.country,
+  badge: <DateBadge item={i} />,
+  meta: placeLine(i),
+  href: i.url,
+  action: i.group === 'call' ? 'Apply' : 'Open',
+  detail: { kind: 'item' as const, id: i.id },
+  pick: i.pick,
+});
+
+const SORTS: SiteSelectOption[] = [
+  { value: 'soonest' satisfies SortKey, label: 'Soonest first', icon: <MaterialIcon name="schedule" size={15} /> },
+  { value: 'biggest' satisfies SortKey, label: 'Biggest names first', icon: <MaterialIcon name="star" size={15} /> },
+  { value: 'az' satisfies SortKey, label: 'A to Z', icon: <MaterialIcon name="sort_by_alpha" size={15} /> },
 ];
 
 /**
@@ -69,142 +108,268 @@ const GROUPS: { id: RadarGroup; label: string; hint: string }[] = [
  * you are, and knows who stands behind what. The original's vocabulary is
  * kept: "NOT pick" and the vibe chips come from it.
  *
- * Same chrome as the media kit on purpose: a rail of sections on the
- * left, the work on the right. Map is a way of looking at the gallery,
- * not a place of its own — it shows the same filtered list as the grid
- * and the feed, so switching between the three never changes what you
- * are looking at, only how.
+ * On radar is the main section, in three pages (PAGES): events, spots
+ * and the calls you can apply to now. The same filtered list can be read
+ * three ways: folded by kind, as cards, or down a calendar. As cards, the
+ * two dated pages open on a few short shelves before the full list,
+ * because 242 cards at once is a wall, not an invitation; every shelf,
+ * the full list and every month folds away from its heading (FoldHead).
+ *
+ * A guest sees everything a member does: every event, spot and call is
+ * open. The one patron thing is keeping: Favourites shows
+ * blurred behind a lock, and a guest's heart opens the desktop's one join
+ * CTA, the same "is a patron thing" ring the media kit uses. (Sharing a
+ * place is for members too, because a tip comes from someone we know.)
+ *
+ * The rail is icons until it is pointed at, and opening it narrows the
+ * list beside it, as the media kit's does. The
+ * page that is open carries an "i" on its tab (beside the tabs on a
+ * phone): what is in the page and how to work with it (PageInfo.tsx).
+ *
+ * The records come from one place (RadarData, over @/api/radar): the
+ * window is drawn once they are in and reads them as `useCatalogue()`.
  */
 export function RadarWindow() {
-  const [tab, setTab] = useState<Tab>('gallery');
-  const [useful, setUseful] = useState<Useful>('index');
-  const [view, setView] = useState<ViewKey>('grid');
+  return (
+    <RadarData>
+      <Radar />
+    </RadarData>
+  );
+}
+
+function Radar() {
+  const { state } = useAppState();
+  const catalogue = useCatalogue();
+  const logged = state.logged;
+  const phone = useIsPhone();
+  /** On a phone, the desktop's close bar (HomeBar), where it offers a place beside its cross. */
+  const footBar = useFootSlot();
+  const footSlot = phone ? footBar : null;
+  const [section, setSection] = useState<Section>('on');
+  /** The page of On radar last looked at; it is kept while another section is open. */
+  const [onPage, setOnPage] = useState<Page>('events');
+  const [layout, setLayout] = useState<Layout>(() => readLayout(LAYOUT_KEY, ['list', 'kind', 'date'], 'kind'));
   const [query, setQuery] = useState<RadarQuery>(DEFAULT_QUERY);
   const favourites = useFavourites();
+  /** What floats over the list: the "Share a place" form, or what the open page is about. One at a time. */
+  const [panel, setPanel] = useState<'share' | 'info' | null>(null);
+  /** The full list under the shelves, folded away or not. */
+  const [allOpen, setAllOpen] = useState(true);
+  const sharing = panel === 'share';
+  const closePanel = useCallback(() => setPanel(null), []);
+  /** The join CTA, when something locked asked for it. One instance, at the window's root. */
+  const [cta, setCta] = useState<{ title: string; sub: string } | null>(null);
+  const join = useCallback(
+    (title: string, sub: string) => setCta({ title, sub: `${sub} Move the light, pick your role.` }),
+    [],
+  );
+
+  // A guest's heart opens the join CTA instead of saving to nowhere.
+  const saves = useMemo<ReturnType<typeof useFavourites>>(
+    () =>
+      logged
+        ? favourites
+        : {
+            ids: [],
+            has: () => false,
+            toggle: () => join('Favourites are a patron thing', 'Keep every show, call and spot you want in one place.'),
+          },
+    [logged, favourites, join],
+  );
 
   const patch = (p: Partial<RadarQuery>) => setQuery((q) => ({ ...q, ...p }));
-  const items = useMemo(() => runQuery(query), [query]);
-  const counts = useMemo(
-    () => ({
-      event: runQuery({ ...query, group: 'event', type: null }).length,
-      call: runQuery({ ...query, group: 'call', type: null }).length,
-    }),
-    [query],
-  );
+  const items = useMemo(() => runQuery(query, catalogue.items), [query, catalogue]);
+  const everywhere = useMemo(() => runQuery({ ...query, scope: 'global' }, catalogue.items), [query, catalogue]);
 
   const types: RadarType[] = query.group === 'event' ? EVENT_TYPES : CALL_TYPES;
   const saved = useMemo(
-    () => favourites.ids.map((id) => RADAR_ITEMS.find((i) => i.id === id)).filter((i) => i !== undefined),
-    [favourites.ids],
+    () => favourites.ids.map((id) => catalogue.itemById[id]).filter((i) => i !== undefined),
+    [favourites.ids, catalogue],
   );
-  const savedSpots = useMemo(() => SPOTS.filter((sp) => favourites.ids.includes(sp.id)), [favourites.ids]);
+  const savedSpots = useMemo(() => catalogue.spots.filter((sp) => favourites.ids.includes(sp.id)), [favourites.ids, catalogue]);
+  const page = section === 'on' ? onPage : null;
+  const info = panel === 'info' && page !== null;
+  const toggleInfo = () => setPanel((p) => (p === 'info' ? null : 'info'));
+  const listing = page === 'events' || page === 'calls';
+  // Picks with a poster of their own get the full row on top, and so stay out of the cards under it.
+  const featured = useMemo(() => items.filter((i) => i.feature), [items]);
+  const plain = useMemo(() => items.filter((i) => !i.feature), [items]);
+  const shelves = useMemo(
+    () =>
+      shelvesFor(
+        query.group,
+        everywhere.filter((i) => !i.feature),
+      ),
+    [query.group, everywhere],
+  );
+  const opening = layout === 'list' && isPristine(query);
+  /** How many listings of each type the other filters leave, for the type list. */
+  const typeCount = useMemo(() => {
+    const count: Partial<Record<RadarType, number>> = {};
+    runQuery({ ...query, type: null }, catalogue.items).forEach((i) => (count[i.type] = (count[i.type] ?? 0) + 1));
+    return count;
+  }, [query, catalogue]);
+  const pickCount = useMemo(() => runQuery({ ...query, notPickOnly: true }, catalogue.items).length, [query, catalogue]);
+  const segments = useMemo<Segment[]>(
+    () => types.map((t) => ({ id: t, label: cap(t), about: TYPE_ABOUT[t], icon: typeIcon(t), zoom: !isFullSizeIcon(t), rows: items.filter((i) => i.type === t).map(toRow) })),
+    [types, items],
+  );
+
+  const pickLayout = (next: Layout) => {
+    setLayout(next);
+    writeLayout(LAYOUT_KEY, next);
+  };
+
+  const openPage = (next: Page) => {
+    setOnPage(next);
+    setAllOpen(true);
+    // The two dated pages share one query; each starts from its own kind of listing.
+    if (next !== 'spots') patch({ group: next === 'events' ? 'event' : 'call', type: null, notPickOnly: false });
+  };
+
+  // Tips come from people we know: members only. On a desktop it is at the
+  // foot of the rail, because it is the one thing here you give rather than
+  // look at. On a phone it joins the desktop's pink close button at the foot
+  // of the screen, so the two round buttons are centred as a pair; where the
+  // desktop has no such bar, it takes the window's bottom right corner.
+  const share = logged && (
+    <AeroButton
+      variant={sharing ? 'silver' : 'lime'}
+      size="sm"
+      className={footSlot ? styles.footShare : styles.railShare}
+      onClick={() => setPanel((p) => (p === 'share' ? null : 'share'))}
+      aria-expanded={sharing}
+      aria-label={sharing ? 'Close Share a place' : 'Share a place'}
+    >
+      {/* On a phone a second cross beside the close button would read as a second way to close the window. */}
+      <MaterialIcon name={sharing ? (phone ? 'keyboard_arrow_down' : 'close') : 'add_location_alt'} size={phone ? 20 : 16} />
+      {!footSlot && <span className={styles.railShareLabel}>{sharing ? 'Close' : 'Share a place'}</span>}
+    </AeroButton>
+  );
 
   return (
     <div className={styles.window}>
       <nav className={styles.rail} aria-label="Radar sections">
-        {TABS.map((t) => (
+        {SECTIONS.map((t) => (
           <button
             key={t.id}
             type="button"
-            className={cx(styles.railItem, tab === t.id && styles.on)}
-            onClick={() => setTab(t.id)}
-            aria-current={tab === t.id}
+            className={cx(styles.railItem, section === t.id && styles.on, t.id === 'favourites' && styles.railIconOnly)}
+            onClick={() => {
+              setSection(t.id);
+              // What a page is about goes with the page.
+              setPanel((p) => (p === 'info' ? null : p));
+            }}
+            aria-current={section === t.id}
+            aria-label={t.label}
           >
             <MaterialIcon name={t.icon} size={18} />
             <span className={styles.railLabel}>{t.label}</span>
-            {t.id === 'favourites' && favourites.ids.length > 0 && (
-              <span className={styles.railCount}>{favourites.ids.length}</span>
-            )}
           </button>
         ))}
+        {!footSlot && share}
       </nav>
+      {footSlot && share && createPortal(share, footSlot)}
+
+      {logged && sharing && (
+        <div className={styles.sharePanel}>
+          <ShareSpotForm onDone={closePanel} />
+        </div>
+      )}
+      {info && <PageInfo page={page} onClose={closePanel} className={cx(styles.infoPanel, styles[`infoAt_${page}`])} />}
 
       <div className={styles.body}>
-        {tab === 'gallery' && (
-          <>
-            <div className={styles.controls}>
-              {/* The two halves of Radar, as the first and biggest choice. */}
-              <div className={styles.groups} role="tablist" aria-label="What you are looking for">
-                {GROUPS.map((g) => (
-                  <button
-                    key={g.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={query.group === g.id}
-                    className={cx(styles.group, query.group === g.id && styles.groupOn)}
-                    onClick={() => patch({ group: g.id, type: null })}
-                  >
-                    <span className={styles.groupLabel}>{g.label}</span>
-                    <span className={styles.groupHint}>
-                      {counts[g.id]} · {g.hint}
-                    </span>
-                  </button>
-                ))}
-              </div>
-
-              <div className={styles.views} role="group" aria-label="View">
-                {VIEWS.map((v) => (
-                  <button
-                    key={v.id}
-                    type="button"
-                    className={cx(styles.viewBtn, view === v.id && styles.viewOn)}
-                    onClick={() => setView(v.id)}
-                    aria-pressed={view === v.id}
-                    title={v.label}
-                    aria-label={v.label}
-                  >
-                    <MaterialIcon name={v.icon} size={16} />
-                  </button>
-                ))}
-              </div>
+        {section === 'on' && (
+          <div className={styles.controls}>
+            {/* The section's pages, as the first and biggest choice. The open
+                one carries the "i" that says what is in it; on a phone that
+                button stands apart, after the tabs. `data-radar-info` keeps
+                a press here from closing the panel as a press outside would. */}
+            <div className={styles.groups} role="tablist" aria-label="What you are looking for" data-radar-info>
+              {PAGES.map((g) => {
+                const on = page === g.id;
+                return (
+                  <div key={g.id} role="presentation" className={cx(styles.group, on && styles.groupOn)}>
+                    <button type="button" role="tab" aria-selected={on} className={styles.groupTab} onClick={() => openPage(g.id)}>
+                      <span className={styles.groupLabel}>{g.label}</span>
+                      <span className={styles.groupHint}>{g.hint}</span>
+                    </button>
+                    {on && (
+                      <button
+                        type="button"
+                        className={styles.groupInfo}
+                        onClick={toggleInfo}
+                        aria-expanded={info}
+                        aria-label={`About ${g.label}`}
+                        title={`About ${g.label}`}
+                      >
+                        <MaterialIcon name="info" size={19} />
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
             </div>
+            <button
+              type="button"
+              className={styles.infoPhone}
+              onClick={toggleInfo}
+              aria-expanded={info}
+              aria-label="About this page"
+              data-radar-info
+            >
+              <MaterialIcon name="info" size={20} />
+            </button>
+          </div>
+        )}
 
+        {listing && (
+          <>
             <div className={styles.filters}>
-              <div className={styles.scope} role="group" aria-label="Scope">
-                {(['global', 'local'] as Scope[]).map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    className={cx(styles.scopeBtn, query.scope === s && styles.scopeOn)}
-                    onClick={() => patch({ scope: s })}
-                    aria-pressed={query.scope === s}
-                  >
-                    <MaterialIcon name={s === 'global' ? 'public' : 'my_location'} size={14} />
-                    {s}
-                  </button>
-                ))}
-              </div>
+              {/* One list for where: everywhere, or one city. On a phone it is the flag alone. */}
+              <SiteSelect
+                value={query.scope === 'global' ? '' : query.city}
+                onChange={(v) => patch(v ? { scope: 'local', city: v } : { scope: 'global' })}
+                ariaLabel="Location"
+                phoneIcon
+                active={query.scope === 'local'}
+                options={[
+                  { value: '', label: 'Everywhere', icon: <MaterialIcon name="public" size={15} /> },
+                  ...MAPPED_CITY_IDS.map((id) => ({
+                    value: id,
+                    label: catalogue.cityById[id]?.name ?? id,
+                    icon: <Flag country={catalogue.cityById[id]?.country ?? ''} />,
+                  })),
+                ]}
+              />
 
-              {/* The city only matters once you zoom in to one. */}
-              {query.scope === 'local' && (
-                <>
-                  <span className={styles.youAre}>in</span>
-                  <SiteSelect
-                    value={query.city}
-                    onChange={(v) => patch({ city: v })}
-                    ariaLabel="City"
-                    options={MAPPED_CITY_IDS.map((id) => ({ value: id, label: CITY_BY_ID[id]?.name ?? id }))}
-                  />
-                </>
+              {/* By kind, the segments are the type filter. */}
+              {layout !== 'kind' && (
+                <SiteSelect
+                  value={query.type ?? ''}
+                  onChange={(v) => patch({ type: (v || null) as RadarType | null })}
+                  ariaLabel="Type"
+                  phoneIcon
+                  active={Boolean(query.type)}
+                  options={[
+                    { value: '', label: 'Every type', icon: <MaterialIcon name="apps" size={15} /> },
+                    // Each with how many it holds where you are looking, as the kinds of place are in Spots.
+                    ...types.map((t) => ({
+                      value: t,
+                      label: `${cap(t)} · ${typeCount[t] ?? 0}`,
+                      icon: <MaterialIcon name={TYPE_ICON[t]} size={15} />,
+                    })),
+                  ]}
+                />
               )}
 
-              <SiteSelect
-                value={query.type ?? ''}
-                onChange={(v) => patch({ type: (v || null) as RadarType | null })}
-                ariaLabel="Type"
-                active={Boolean(query.type)}
-                options={[{ value: '', label: 'every type' }, ...types.map((t) => ({ value: t, label: t }))]}
-              />
+              {/* Only the card list has an order to choose. */}
+              {layout === 'list' && (
+                <SiteSelect value={query.sort} onChange={(v) => patch({ sort: v as SortKey })} ariaLabel="Sort" phoneIcon options={SORTS} />
+              )}
 
-              <SiteSelect
-                value={query.sort}
-                onChange={(v) => patch({ sort: v as SortKey })}
-                ariaLabel="Sort"
-                options={SORTS}
-              />
-
-              {/* Only once we have named organisers we stand behind (NOT_PICKS in radar.ts). */}
-              {NOT_PICKS.length > 0 && (
+              {/* A filter for one thing is no filter: it shows once there are several picks to narrow to. */}
+              {pickCount > 1 && (
                 <button
                   type="button"
                   className={cx(styles.pickToggle, query.notPickOnly && styles.pickToggleOn)}
@@ -215,77 +380,75 @@ export function RadarWindow() {
                   NOT picks only
                 </button>
               )}
+
+              {/* Pinned to the far end, so it stays put while the filters before it come and go. */}
+              <LayoutSwitch className={styles.filtersEnd} options={LAYOUTS} value={layout} onChange={pickLayout} />
             </div>
 
-            {view === 'grid' && <GridView items={items} favourites={favourites} query={query} />}
-            {view === 'map' && <MapView
-                items={items}
-                favourites={favourites}
-                query={query}
-                onScope={(s) => patch({ scope: s })}
-                onCity={(city) => patch({ scope: 'local', city })}
-              />}
-            {view === 'feed' && <FeedView items={items} favourites={favourites} query={query} />}
-          </>
-        )}
-
-        {tab === 'favourites' && (
-          <>
-            <header className={styles.pageHead}>
-              <h2 className={styles.pageTitle}>Favourites</h2>
-              <p className={styles.pageSub}>Saved in this browser. Past dates drop off on their own.</p>
-            </header>
-            {(saved.length > 0 || savedSpots.length === 0) && (
-              <GridView items={saved} favourites={favourites} query={query} emptyKind="favourites" />
-            )}
-            {savedSpots.length > 0 && (
-              <>
-                <h3 className={styles.sectionTitle}>Spots</h3>
-                <ol className={styles.savedSpots}>
-                  {savedSpots.map((sp) => (
-                    <SpotCard key={sp.id} spot={sp} saved onSave={() => favourites.toggle(sp.id)} />
-                  ))}
-                </ol>
-              </>
-            )}
-          </>
-        )}
-
-        {tab === 'spots' && <SpotsTab favourites={favourites} />}
-
-        {tab === 'useful' && (
-          <>
-            <div className={styles.useful} role="tablist" aria-label="Useful">
-              {USEFUL.map((u) => (
-                <button
-                  key={u.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={useful === u.id}
-                  className={cx(styles.usefulTab, useful === u.id && styles.usefulOn)}
-                  onClick={() => setUseful(u.id)}
-                >
-                  <span>{u.label}</span>
-                  <small>{u.hint}</small>
-                </button>
-              ))}
-            </div>
-            {useful === 'index' && (
-              <Suspense fallback={<p className={styles.pageSub}>Loading the index…</p>}>
-                <IndexTab />
-              </Suspense>
-            )}
-            {useful === 'network' && <NetworkTab />}
-            {useful === 'glossary' && (
-              <GlossaryTab
-                sections={RADAR_GLOSSARY}
-                title="radar glossary"
-                standfirst="the words on invitations, open calls and the bits in between"
+            {featured.map((item) => (
+              <PickFeature key={item.id} item={item} />
+            ))}
+            {opening && <Shelves shelves={shelves} favourites={saves} />}
+            {/* The full list is a section like the shelves above it, and folds the same way. */}
+            {opening && (
+              <FoldHead
+                title={query.group === 'event' ? 'All events' : 'All open calls'}
+                hint={String(plain.length)}
+                open={allOpen}
+                onToggle={() => setAllOpen((o) => !o)}
               />
             )}
+            {layout === 'list' && (allOpen || !opening) && (plain.length > 0 || featured.length === 0) && (
+              <GridView items={plain} favourites={saves} query={query} />
+            )}
+            {layout === 'kind' && <KindSegments key={`${query.group}-${query.scope}-${query.city}`} segments={segments} favourites={saves} />}
+            {layout === 'date' && <FeedView items={items} favourites={saves} query={query} />}
           </>
         )}
+
+        {section === 'favourites' && (
+          <header className={styles.pageHead}>
+            <h2 className={styles.pageTitle}>Favourites</h2>
+            <p className={styles.pageSub}>
+              {logged ? 'Saved in this browser. Past dates drop off on their own.' : 'Every show, call and spot you want to keep, in one place.'}
+            </p>
+          </header>
+        )}
+        {section === 'favourites' &&
+          (logged ? (
+            <>
+              {saved.length === 0 && savedSpots.length === 0 ? (
+                <GridView items={[]} favourites={favourites} query={query} emptyKind="favourites" />
+              ) : (
+                // One grid for everything saved, so a show and a spot in the same row are the same size.
+                <div className={grid.grid}>
+                  {saved.map((item) => (
+                    <RadarCard key={item.id} item={item} saved onToggleSave={() => favourites.toggle(item.id)} />
+                  ))}
+                  {savedSpots.map((sp) => (
+                    <SpotCard key={sp.id} as="div" spot={sp} saved onSave={() => favourites.toggle(sp.id)} />
+                  ))}
+                </div>
+              )}
+            </>
+          ) : (
+            <PaidGate
+              label="Favourites are a patron thing"
+              onJoin={() => join('Favourites are a patron thing', 'Keep every show, call and spot you want in one place.')}
+            >
+              <GridView items={everywhere.slice(0, 6)} favourites={saves} query={query} />
+            </PaidGate>
+          ))}
+
+        {page === 'spots' && <SpotsTab favourites={saves} />}
       </div>
+
+      {/* A test control, over every screen of the window (PreviewDock.tsx). */}
+      <PreviewDock className={styles.previewDock} />
+
+      <DetailSheet favourites={saves} />
+
+      {cta && <CircleJoinCta title={cta.title} sub={cta.sub} onClose={() => setCta(null)} />}
     </div>
   );
 }

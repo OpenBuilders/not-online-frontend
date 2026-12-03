@@ -1,0 +1,305 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+/* ---- what the colours mean, and the filter by them --------------------- */
+
+.legend {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 13px;
+  background: var(--c-white);
+  padding: 10px 12px;
+  font-family: inherit;
+  text-align: left;
+  color: var(--c-ink);
+  cursor: pointer;
+}
+.tile:hover {
+  border-color: rgba(0, 0, 0, 0.35);
+}
+.tile.tileOn,
+.tile.tileOn:hover {
+  border-color: var(--c-ink);
+  background: var(--c-ink);
+  color: var(--c-white);
+}
+.tile:focus-visible {
+  outline: 2px solid var(--c-select);
+  outline-offset: 2px;
+}
+.tileHead {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-family: 'Archivo', sans-serif;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.2px;
+}
+.tileCount {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.55;
+}
+.tileAbout {
+  font-size: 11.5px;
+  line-height: 1.4;
+  opacity: 0.65;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+/* ---- the way in, as a dot: lime for everyone, pink by application ---- */
+.dot {
+  flex-shrink: 0;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.everyone {
+  background: var(--c-accent-shade-1);
+}
+.apply {
+  background: var(--c-accent-2);
+}
+.both {
+  background: linear-gradient(90deg, var(--c-accent-shade-1) 50%, var(--c-accent-2) 50%);
+}
+
+/* ---- the list ------------------------------------------------------------ */
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  border-radius: 14px;
+  background: var(--c-white);
+  overflow: hidden;
+}
+.row + .row {
+  border-top: 1px solid rgba(0, 0, 0, 0.07);
+}
+.rowHead {
+  display: grid;
+  grid-template-columns: auto minmax(0, max-content) minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  border: none;
+  background: none;
+  padding: 10px 12px;
+  font-family: inherit;
+  text-align: left;
+  color: var(--c-ink);
+  cursor: pointer;
+}
+.rowHead:hover {
+  background: var(--c-paper-2);
+}
+.name {
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.meta {
+  font-size: 11.5px;
+  color: var(--c-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chev {
+  /* Always the last column, whether or not the row has a call to show. */
+  grid-column: -2;
+  color: var(--c-faint);
+  transition: transform 0.15s;
+}
+.rowOpen .chev {
+  transform: rotate(180deg);
+}
+.rowOpen .rowHead {
+  background: var(--c-paper-2);
+}
+
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 2px 12px 14px;
+  background: var(--c-paper-2);
+}
+.note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--c-dim);
+}
+/* A call that is open right now: the bridge back to the other half. */
+.openNow {
+  border-radius: 999px;
+  background: var(--c-accent-2);
+  padding: 2px 8px;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--c-white);
+  white-space: nowrap;
+}
+.call {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  border-radius: 10px;
+  background: var(--c-white);
+  padding: 8px 10px;
+}
+.callText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 11.5px;
+  color: var(--c-muted);
+}
+.callText b {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--c-ink);
+}
+.callApply {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 3px;
+  height: 26px;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  border-radius: 999px;
+  background: var(--c-white);
+  padding: 0 8px 0 11px;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--c-ink);
+  text-decoration: none;
+  cursor: pointer;
+}
+.callApply:hover {
+  border-color: var(--c-ink);
+  background: var(--c-ink);
+  color: var(--c-white);
+}
+.how {
+  max-width: 64ch;
+  border-left: 3px solid var(--c-accent-shade-2);
+  padding-left: 10px;
+}
+.howLabel {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.9px;
+  text-transform: uppercase;
+  color: var(--c-muted);
+}
+.how p {
+  margin: 3px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--c-ink);
+}
+.visit {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 3px;
+  border-radius: 999px;
+  background: var(--c-ink);
+  padding: 6px 11px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--c-white);
+  text-decoration: none;
+}
+.visit:hover {
+  background: var(--c-accent);
+  color: #0d1a00;
+}
+
+.empty {
+  padding: 40px 20px;
+  border: 1px dashed rgba(0, 0, 0, 0.16);
+  border-radius: 14px;
+  text-align: center;
+}
+.emptyTitle {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+}
+.emptyBody {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--c-muted);
+}
+
+.footnote {
+  margin: 4px 0 0;
+  max-width: 72ch;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--c-muted);
+}
+
+.rowHead:focus-visible,
+.callApply:focus-visible,
+.visit:focus-visible {
+  outline: 2px solid var(--c-select);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chev {
+    transition: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .legend,
+  .filters {
+    gap: 6px;
+  }
+  .tile {
+    padding: 8px 10px;
+  }
+  .tileHead {
+    gap: 6px;
+    font-size: 13.5px;
+    white-space: nowrap;
+  }
+  .rowHead {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    row-gap: 2px;
+  }
+  .meta {
+    grid-column: 2;
+    grid-row: 2;
+  }
+}

@@ -1,0 +1,63 @@
+/* The window before its records are in, or when they did not come: one
+   quiet message in the middle of the paper. */
+.state {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 100%;
+  padding: 24px 20px;
+  background: var(--c-paper);
+  text-align: center;
+  color: var(--c-muted);
+}
+.title {
+  margin: 6px 0 0;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--c-ink);
+}
+.body {
+  margin: 0;
+  max-width: 38ch;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.retry {
+  margin-top: 12px;
+}
+
+/* Records that are already on the device arrive within a frame or two;
+   the loading mark waits a moment, so that case shows no flash of it. */
+.loading {
+  gap: 10px;
+  animation: appear 0.2s 0.3s both;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+.spinner {
+  width: 22px;
+  height: 22px;
+  border: 2px solid rgba(0, 0, 0, 0.12);
+  border-top-color: var(--c-ink);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    rotate: 1turn;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loading {
+    animation: none;
+  }
+  .spinner {
+    animation: none;
+  }
+}

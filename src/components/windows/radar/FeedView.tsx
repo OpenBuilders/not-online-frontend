@@ -34,7 +34,9 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
  *
  * Every section folds away from its heading (FoldHead), which is the
  * button: a hundred ongoing shows should not stand between you and next
- * month.
+ * month. It opens with only the first section unfolded (what is ongoing,
+ * or the month that closes first), so the page is a calendar's contents
+ * before it is a list.
  */
 export function FeedView({ items, favourites, query }: FeedViewProps) {
   const months = useMemo(() => {
@@ -47,8 +49,8 @@ export function FeedView({ items, favourites, query }: FeedViewProps) {
     return [...groups.entries()];
   }, [items]);
 
-  /** The sections folded away. */
-  const [closed, setClosed] = useState<string[]>([]);
+  /** The sections folded or unfolded by hand. The rest follow the rule: only the first is open. */
+  const [toggled, setToggled] = useState<Record<string, boolean>>({});
 
   const heading = (key: string) =>
     key === 'ongoing' ? (
@@ -65,11 +67,11 @@ export function FeedView({ items, favourites, query }: FeedViewProps) {
 
   return (
     <div className={styles.feed}>
-      {months.map(([ym, list]) => {
-        const open = !closed.includes(ym);
+      {months.map(([ym, list], index) => {
+        const open = toggled[ym] ?? index === 0;
         return (
           <Fragment key={ym}>
-            <FoldHead title={heading(ym)} open={open} onToggle={() => setClosed((cur) => (open ? [...cur, ym] : cur.filter((k) => k !== ym)))} />
+            <FoldHead title={heading(ym)} open={open} onToggle={() => setToggled((cur) => ({ ...cur, [ym]: !open }))} />
             {open && (
               <div className={cx(grid.grid, styles.entries)}>
                 {list.map((item) => (

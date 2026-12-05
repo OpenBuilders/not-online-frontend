@@ -12,7 +12,7 @@ import styles from './ListCard.module.css';
  * database, has no file here and names its own picture (`src`).
  *
  * `children` is what shows if the picture is missing (a listing added
- * without a prerender run): the kind's icon, as in the Icons mode.
+ * without a prerender run): the kind's icon.
  */
 export function Lettering({ id, src, children }: { id: string; src?: string; children: ReactNode }) {
   const [missing, setMissing] = useState(false);

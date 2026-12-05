@@ -9,9 +9,11 @@ import { SPOT_ABOUT } from './kindAbout';
 import { KindSegments, type Segment } from './KindSegments';
 import { LayoutSwitch, type LayoutOption } from './LayoutSwitch';
 import { readLayout, writeLayout } from './layoutStore';
+import { PaidGate } from './PaidGate';
 import { PickFeature } from './PickFeature';
 import type { useFavourites } from './radarQuery';
 import { SpotCard } from './SpotCard';
+import { openToGuests } from './spotGate';
 import { mapsUrl, spotWho } from './spotKit';
 import styles from './SpotsTab.module.css';
 import { typeIcon } from './typeIcon';
@@ -24,15 +26,31 @@ const LAYOUTS: LayoutOption<Layout>[] = [
   { id: 'cards', label: 'List', icon: 'view_agenda' },
 ];
 
+/** How many locked cards stand, blurred, behind the lock in the card list. */
+const BEHIND_LOCK = 6;
+
 /**
  * Spots, the second page of On radar: places people we trust actually go
- * to, when nothing is on. Open to everyone, guests included. Folded by
- * kind to begin with (KindSegments), or as cards; a city and a kind of
- * place narrow it. The heart saves a spot to Favourites; "Maps" hands the
- * pin to a real map.
+ * to, when nothing is on. Folded by kind to begin with (KindSegments), or
+ * as cards; a city and a kind of place narrow it. The heart saves a spot
+ * to Favourites; "Maps" hands the pin to a real map.
+ *
+ * A member sees all of it. A guest sees a taste (spotGate.ts): a couple of
+ * places of each kind in each city, every count as it really is, and where
+ * the rest would be, the way to join.
  */
-export function SpotsTab({ favourites }: { favourites: ReturnType<typeof useFavourites> }) {
+export function SpotsTab({
+  favourites,
+  onJoin,
+}: {
+  favourites: ReturnType<typeof useFavourites>;
+  /** Given for a guest: opens the join CTA from whatever stands for the locked places. */
+  onJoin?: () => void;
+}) {
   const { items, spots: all, spotCities } = useCatalogue();
+  const guest = Boolean(onJoin);
+  /** The places a guest can open; null for a member, who can open them all. */
+  const openIds = useMemo(() => (guest ? openToGuests(all) : null), [guest, all]);
   /** '' is everywhere. It opens on the city with the most spots. */
   const [city, setCity] = useState(spotCities[0]?.id ?? '');
   const [type, setType] = useState<SpotType | null>(null);
@@ -56,6 +74,9 @@ export function SpotsTab({ favourites }: { favourites: ReturnType<typeof useFavo
     [inCity],
   );
 
+  const shown = useMemo(() => spots.filter((s) => !openIds || openIds.has(s.id)), [spots, openIds]);
+  const held = useMemo(() => spots.filter((s) => openIds && !openIds.has(s.id)), [spots, openIds]);
+
   const switchCity = (id: string) => {
     setCity(id);
     setType(null);
@@ -64,14 +85,15 @@ export function SpotsTab({ favourites }: { favourites: ReturnType<typeof useFavo
   // By kind: one segment per kind of place, a place as one line.
   const segments = useMemo<Segment[]>(
     () =>
-      types.map(({ t }) => ({
+      types.map(({ t, n }) => ({
         id: t,
         label: SPOT_TYPES[t].label,
         about: SPOT_ABOUT[t],
         icon: typeIcon(t),
         zoom: true,
+        locked: openIds ? n - inCity.filter((sp) => sp.type === t && openIds.has(sp.id)).length : 0,
         rows: inCity
-          .filter((sp) => sp.type === t)
+          .filter((sp) => sp.type === t && (!openIds || openIds.has(sp.id)))
           .map((sp) => ({
             id: sp.id,
             title: sp.name,
@@ -85,7 +107,7 @@ export function SpotsTab({ favourites }: { favourites: ReturnType<typeof useFavo
             checked: sp.checked,
           })),
       })),
-    [types, inCity, city],
+    [types, inCity, city, openIds],
   );
 
   const spotCard = (s: Spot) => <SpotCard key={s.id} spot={s} saved={favourites.has(s.id)} onSave={() => favourites.toggle(s.id)} />;
@@ -133,15 +155,20 @@ export function SpotsTab({ favourites }: { favourites: ReturnType<typeof useFavo
         <PickFeature key={item.id} item={item} />
       ))}
 
-      {kinds && <KindSegments key={city} segments={segments} favourites={favourites} />}
+      {kinds && <KindSegments key={city} segments={segments} favourites={favourites} onLocked={onJoin} />}
 
       {!kinds &&
         (spots.length === 0 ? (
           <p className={styles.empty}>Nothing of that kind here yet.</p>
         ) : (
-          <ol className={styles.feed}>{spots.map(spotCard)}</ol>
+          <ol className={styles.feed}>{shown.map(spotCard)}</ol>
         ))}
-
+      {/* The rest of the list, for a guest: a few of its cards blurred behind the lock, which says how many there are. */}
+      {!kinds && onJoin && held.length > 0 && (
+        <PaidGate label={`${held.length} more for Nothing Club members`} onJoin={onJoin}>
+          <ol className={styles.feed}>{held.slice(0, BEHIND_LOCK).map(spotCard)}</ol>
+        </PaidGate>
+      )}
     </div>
   );
 }

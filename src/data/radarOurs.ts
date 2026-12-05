@@ -27,6 +27,7 @@ export const OUR_ITEMS: RadarItem[] = [
     note: 'Group exhibition by Galleria Objets and CULTOFNOT',
     tier: null,
     door: null,
-    url: 'https://houseobjets.com/',
+    // Our own post about the show: where the banner (PickFeature) and its Open lead.
+    url: 'https://www.instagram.com/p/DgAZ0wIMmHE/',
   },
 ];

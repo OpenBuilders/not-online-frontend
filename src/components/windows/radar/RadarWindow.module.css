@@ -159,15 +159,6 @@
 .infoAt_calls {
   right: 16px;
 }
-/* The test switch for the previews: one corner of the window, over every
-   screen. Bottom left, where a list has words under it and not its buttons. */
-.previewDock {
-  position: absolute;
-  bottom: 12px;
-  left: calc(var(--rail) + 12px);
-  z-index: 25;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .rail,
   .railLabel,
@@ -497,11 +488,6 @@
     width: auto;
     max-height: calc(100% - 122px - 104px);
     margin-inline: 0;
-  }
-  /* Bottom left: the pink close button has the middle of the foot. */
-  .previewDock {
-    bottom: 14px;
-    left: 12px;
   }
   /* The foot is kept clear: the pink close button floats over the last 100px of the window. */
   .body {

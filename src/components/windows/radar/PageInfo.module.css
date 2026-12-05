@@ -80,16 +80,20 @@
   line-height: 1.4;
   text-wrap: pretty;
 }
+.what + .what {
+  margin-top: 6px;
+}
 /* How to work with it: a line each, a short dash before every one. */
 .how {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 7px;
   margin: 10px 0 0;
   padding: 0;
   list-style: none;
   font-size: 12.5px;
-  line-height: 1.4;
+  /* Room under each line for the hand-drawn underline (Underlined). */
+  line-height: 1.5;
   color: var(--c-dim);
 }
 .how li {

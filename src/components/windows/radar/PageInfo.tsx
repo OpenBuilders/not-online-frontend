@@ -5,7 +5,7 @@ import { SPOT_TYPES, type SpotType } from '@/data/spots';
 import { cx } from '@/lib/cx';
 import styles from './PageInfo.module.css';
 import { PickMark } from './PickMark';
-import { useIsPhone } from './useIsPhone';
+import { Underlined } from './Underlined';
 
 export type InfoPage = 'events' | 'spots' | 'calls';
 
@@ -16,71 +16,68 @@ interface Kind {
   label: string;
 }
 
-/** The three ways a dated page is laid out; Spots has the first two. */
-const VIEWS: Kind[] = [
-  { icon: 'category', label: 'By kind' },
-  { icon: 'view_agenda', label: 'List' },
-  { icon: 'calendar_month', label: 'By date' },
-];
-
 interface Copy {
   title: string;
-  /** What is in the page, in a sentence or two. */
-  what: string;
-  /** How to work with it, a line each. `phone` replaces `text` where a card opens the details. */
-  how: { text: string; phone?: string }[];
+  /** What is in the page, a paragraph each. */
+  what: string[];
+  /** How to work with it, a line each, with no full stop at its end: the lines are set apart as a list. `**Words**` are marked (Underlined): the names of things on the page. */
+  how: string[];
   /** What the ringed NOT pick means here. */
   pick: string;
   kindsTitle: string;
   kinds: Kind[];
-  views: Kind[];
 }
 
 const COPY: Record<InfoPage, Copy> = {
   events: {
     title: 'Events',
-    what: 'Shows, fairs, biennials, art weeks and auctions that are on now or coming up.',
+    what: ['Shows, fairs, biennials, art weeks and auctions that are on now or coming up.'],
     how: [
-      { text: 'Choose a city, or leave it on Everywhere.' },
-      { text: 'Read it three ways: folded by kind, as a list, or down the calendar.' },
-      { text: 'The date is when it runs. "until" means it is on now; a "~" means the dates are the usual ones, not announced yet.' },
-      { text: 'Open goes to the organiser’s site.', phone: 'Tap a line or a card for the details and the way to the site.' },
-      { text: 'The heart keeps it in Favourites, which is for patrons.' },
+      'Pick a city or browse **Everywhere**',
+      '**Until** shows the last day of an event that’s already on',
+      'Dates marked ~ are estimates based on when the event usually takes place',
+      '**Open** takes you to the organiser’s website for more details',
+      'Nothing Club members can tap the heart to save events to **Favourites**',
     ],
-    pick: 'We trust these organisers and places.',
+    pick: 'Events from organisers and venues we trust',
     kindsTitle: 'Kinds of event',
     kinds: EVENT_TYPES.map((t) => ({ icon: TYPE_ICON[t], label: cap(t) })),
-    views: VIEWS,
   },
   spots: {
     title: 'Spots',
-    what: 'Places artists actually go to when nothing is on: bars, bookshops, markets, somewhere to work. Each one comes from a person we know, named on it.',
-    how: [
-      { text: 'Choose a city, or look everywhere.' },
-      { text: 'Folded by kind of place, or as a list.' },
-      { text: 'Maps opens the place in your own maps.', phone: 'Tap a line or a card for who goes there, why, and the way to Maps.' },
-      { text: 'The heart keeps it in Favourites, which is for patrons.' },
+    what: [
+      'Discover hidden spots and local favourites, from coffee shops and record stores to markets and gyms.',
+      'Each listing shows which artist in our community recommended it.',
     ],
-    pick: 'We trust these places.',
+    how: [
+      'Pick a city or browse **Everywhere**',
+      '**Maps** opens the locations in your maps app',
+      'Nothing Club members can tap the heart to save spots to **Favourites**',
+    ],
+    pick: 'Places we recommend',
     kindsTitle: 'Kinds of place',
     kinds: (Object.keys(SPOT_TYPES) as SpotType[]).map((t) => SPOT_TYPES[t]),
-    views: VIEWS.slice(0, 2),
   },
   calls: {
     title: 'Apply',
-    what: 'Open calls, residencies, grants, prizes and courses you can apply to this round.',
-    how: [
-      { text: 'The date is the deadline. Ringed in pink, it closes within two weeks. "any time" has no deadline.' },
-      { text: 'By date puts them in the order they close.' },
-      { text: 'Apply goes to the organiser’s own page; nothing is sent through us.', phone: 'Tap a line or a card for the fee, what you get and the way to apply.' },
-      { text: 'The heart keeps it in Favourites, which is for patrons.' },
+    what: [
+      'Find opportunities to show your work, get funding or spend time on a new project.',
+      'Browse open calls, residencies, grants, prizes and courses.',
     ],
-    pick: 'We trust these organisations.',
+    how: [
+      'A **pink ring** means the deadline is within the next 2 weeks. **Any time** means there’s no fixed deadline',
+      'Choose **By date** to see what closes first',
+      '**Apply** takes you to the organiser’s page, where you can submit your application',
+      'Nothing Club members can tap the heart to save an opportunity to **Favourites**',
+    ],
+    pick: 'Opportunities from organisers we trust',
     kindsTitle: 'Kinds of call',
     kinds: CALL_TYPES.map((t) => ({ icon: TYPE_ICON[t], label: cap(t) })),
-    views: VIEWS,
   },
 };
+
+/** A line of copy with its `**marked**` words underlined. */
+const rich = (text: string) => text.split('**').map((part, i) => (i % 2 ? <Underlined key={i}>{part}</Underlined> : part));
 
 function Kinds({ title, kinds }: { title: string; kinds: Kind[] }) {
   return (
@@ -100,9 +97,10 @@ function Kinds({ title, kinds }: { title: string; kinds: Kind[] }) {
 
 /**
  * About the page that is open: what is in it and how to work with it, the
- * NOT pick mark, and at the foot what each of its icons stands for. One
+ * NOT pick mark, and at the foot what each kind's icon stands for. One
  * panel, three texts; it follows the page, so it can stay open while the
- * pages are flipped through.
+ * pages are flipped through. The names of things on the page (a button, a
+ * filter, a mark) are underlined in the text, in the pick mark's own lime.
  *
  * Opened from the "i" on the selected page's tab (beside the tabs on a
  * phone). It floats over the list, which does not move under it. Escape
@@ -111,7 +109,6 @@ function Kinds({ title, kinds }: { title: string; kinds: Kind[] }) {
  */
 export function PageInfo({ page, onClose, className }: { page: InfoPage; onClose: () => void; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
-  const phone = useIsPhone();
   const c = COPY[page];
 
   useEffect(() => {
@@ -140,10 +137,14 @@ export function PageInfo({ page, onClose, className }: { page: InfoPage; onClose
       </div>
 
       <div className={styles.scroll}>
-        <p className={styles.what}>{c.what}</p>
+        {c.what.map((p) => (
+          <p key={p} className={styles.what}>
+            {p}
+          </p>
+        ))}
         <ul className={styles.how}>
           {c.how.map((h) => (
-            <li key={h.text}>{phone && h.phone ? h.phone : h.text}</li>
+            <li key={h}>{rich(h)}</li>
           ))}
         </ul>
 
@@ -153,7 +154,6 @@ export function PageInfo({ page, onClose, className }: { page: InfoPage; onClose
         </p>
 
         <Kinds title={c.kindsTitle} kinds={c.kinds} />
-        <Kinds title="Views" kinds={c.views} />
       </div>
     </div>
   );

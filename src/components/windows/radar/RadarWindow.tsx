@@ -22,7 +22,6 @@ import { PageInfo } from './PageInfo';
 import { PaidGate } from './PaidGate';
 import { PickFeature } from './PickFeature';
 import { TYPE_ABOUT } from './kindAbout';
-import { PreviewDock } from './PreviewDock';
 import { RadarData } from './RadarData';
 import { RadarCard } from './RadarCard';
 import { ShareSpotForm } from './ShareSpotForm';
@@ -32,6 +31,7 @@ import { SpotsTab } from './SpotsTab';
 import {
   DEFAULT_QUERY,
   isPristine,
+  LEAD_SHELF,
   placeLine,
   runQuery,
   shelvesFor,
@@ -113,13 +113,16 @@ const SORTS: SiteSelectOption[] = [
  * three ways: folded by kind, as cards, or down a calendar. As cards, the
  * two dated pages open on a few short shelves before the full list,
  * because 242 cards at once is a wall, not an invitation; every shelf,
- * the full list and every month folds away from its heading (FoldHead).
+ * the full list and every month folds away from its heading (FoldHead),
+ * and a page opens with one of them unfolded: the most urgent shelf, or
+ * the first section of the calendar.
  *
- * A guest sees everything a member does: every event, spot and call is
- * open. The one patron thing is keeping: Favourites shows
- * blurred behind a lock, and a guest's heart opens the desktop's one join
- * CTA, the same "is a patron thing" ring the media kit uses. (Sharing a
- * place is for members too, because a tip comes from someone we know.)
+ * A guest sees every event and every call. Of Spots a guest sees a taste:
+ * a couple of places of each kind in each city, and how many more there
+ * are (spotGate.ts). Keeping is for members too: Favourites shows blurred
+ * behind a lock, and a guest's heart opens the desktop's one join CTA, the
+ * same ring the media kit uses. (Sharing a place is for members as well,
+ * because a tip comes from someone we know.)
  *
  * The rail is icons until it is pointed at, and opening it narrows the
  * list beside it, as the media kit's does. The
@@ -153,8 +156,8 @@ function Radar() {
   const favourites = useFavourites();
   /** What floats over the list: the "Share a place" form, or what the open page is about. One at a time. */
   const [panel, setPanel] = useState<'share' | 'info' | null>(null);
-  /** The full list under the shelves, folded away or not. */
-  const [allOpen, setAllOpen] = useState(true);
+  /** The full list under the shelves, once folded or unfolded by hand; until then it follows the rule (allOpen). */
+  const [allToggled, setAllToggled] = useState<boolean | null>(null);
   const sharing = panel === 'share';
   const closePanel = useCallback(() => setPanel(null), []);
   /** The join CTA, when something locked asked for it. One instance, at the window's root. */
@@ -162,6 +165,11 @@ function Radar() {
   const join = useCallback(
     (title: string, sub: string) => setCta({ title, sub: `${sub} Move the light, pick your role.` }),
     [],
+  );
+
+  const joinSpots = useCallback(
+    () => join('All spots are a Nothing Club thing', 'Every place in every city, from people we know.'),
+    [join],
   );
 
   // A guest's heart opens the join CTA instead of saving to nowhere.
@@ -203,6 +211,8 @@ function Radar() {
     [query.group, everywhere],
   );
   const opening = layout === 'list' && isPristine(query);
+  // The list opens on one shelf; everything else, the full list included, is a heading until asked for.
+  const allOpen = allToggled ?? shelves.length === 0;
   /** How many listings of each type the other filters leave, for the type list. */
   const typeCount = useMemo(() => {
     const count: Partial<Record<RadarType, number>> = {};
@@ -222,7 +232,7 @@ function Radar() {
 
   const openPage = (next: Page) => {
     setOnPage(next);
-    setAllOpen(true);
+    setAllToggled(null);
     // The two dated pages share one query; each starts from its own kind of listing.
     if (next !== 'spots') patch({ group: next === 'events' ? 'event' : 'call', type: null, notPickOnly: false });
   };
@@ -388,21 +398,21 @@ function Radar() {
             {featured.map((item) => (
               <PickFeature key={item.id} item={item} />
             ))}
-            {opening && <Shelves shelves={shelves} favourites={saves} />}
+            {opening && <Shelves key={query.group} shelves={shelves} lead={LEAD_SHELF[query.group]} favourites={saves} />}
             {/* The full list is a section like the shelves above it, and folds the same way. */}
             {opening && (
               <FoldHead
                 title={query.group === 'event' ? 'All events' : 'All open calls'}
                 hint={String(plain.length)}
                 open={allOpen}
-                onToggle={() => setAllOpen((o) => !o)}
+                onToggle={() => setAllToggled(!allOpen)}
               />
             )}
             {layout === 'list' && (allOpen || !opening) && (plain.length > 0 || featured.length === 0) && (
               <GridView items={plain} favourites={saves} query={query} />
             )}
             {layout === 'kind' && <KindSegments key={`${query.group}-${query.scope}-${query.city}`} segments={segments} favourites={saves} />}
-            {layout === 'date' && <FeedView items={items} favourites={saves} query={query} />}
+            {layout === 'date' && <FeedView key={query.group} items={items} favourites={saves} query={query} />}
           </>
         )}
 
@@ -440,11 +450,8 @@ function Radar() {
             </PaidGate>
           ))}
 
-        {page === 'spots' && <SpotsTab favourites={saves} />}
+        {page === 'spots' && <SpotsTab favourites={saves} onJoin={logged ? undefined : joinSpots} />}
       </div>
-
-      {/* A test control, over every screen of the window (PreviewDock.tsx). */}
-      <PreviewDock className={styles.previewDock} />
 
       <DetailSheet favourites={saves} />
 

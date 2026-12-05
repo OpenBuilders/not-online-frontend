@@ -62,6 +62,9 @@ export interface Shelf {
   items: RadarItem[];
 }
 
+/** The shelf a list opens on, unfolded; the others start as headings (Shelves). */
+export const LEAD_SHELF: Record<RadarGroup, string> = { event: 'last', call: 'closing' };
+
 /** A shelf is two rows on a desktop and shows all of itself; the full list under it has the rest. */
 const SHELF_SIZE = 4;
 const MONTH = 30;

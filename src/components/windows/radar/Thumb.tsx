@@ -5,19 +5,17 @@ import { SPOT_TYPES, type Spot } from '@/data/spots';
 import { cx } from '@/lib/cx';
 import { Lettering } from './Lettering';
 import card from './ListCard.module.css';
-import { usePreviewMode } from './previewStore';
 import { RadarArt } from './RadarArt';
 import { typeIcon } from './typeIcon';
 
 /**
  * A listing's preview square, the same in a card and in the details: a
- * featured pick's own poster, or the type's icon, or lettering made from
- * the name while the two are being compared (previewStore). Its side is
- * the --thumb of whatever it sits in. Inside a NOT pick's card the icon
- * and the lettering are turned to black on lime (ListCard.module.css).
+ * featured pick's own poster, or lettering made from the name (Lettering),
+ * with the type's icon behind it for a record whose picture is missing.
+ * Its side is the --thumb of whatever it sits in. Inside a NOT pick's card
+ * the lettering and the icon are turned to black on lime (ListCard.module.css).
  */
 export function ListingThumb({ item }: { item: RadarItem }) {
-  const preview = usePreviewMode();
   const poster = item.feature?.image;
   const icon = <RadarArt item={item} bare className={card.thumb} />;
   if (poster) {
@@ -27,13 +25,16 @@ export function ListingThumb({ item }: { item: RadarItem }) {
       </span>
     );
   }
-  return preview === 'lettering' ? <Lettering id={item.id} src={item.lettering}>{icon}</Lettering> : icon;
+  return (
+    <Lettering id={item.id} src={item.lettering}>
+      {icon}
+    </Lettering>
+  );
 }
 
-/** A spot's preview square: the kind of place as its icon (a plain glyph if the picture will not load), or its lettering. */
+/** A spot's preview square: its lettering, or the kind of place as its icon where that is missing (a plain glyph if the icon will not load either). */
 export function SpotThumb({ spot }: { spot: Spot }) {
   const [broken, setBroken] = useState(false);
-  const preview = usePreviewMode();
   const drawn = (
     <span className={cx(card.thumb, card.spotThumb)} aria-hidden="true">
       {broken ? (
@@ -43,5 +44,9 @@ export function SpotThumb({ spot }: { spot: Spot }) {
       )}
     </span>
   );
-  return preview === 'icons' ? drawn : <Lettering id={spot.id} src={spot.lettering}>{drawn}</Lettering>;
+  return (
+    <Lettering id={spot.id} src={spot.lettering}>
+      {drawn}
+    </Lettering>
+  );
 }

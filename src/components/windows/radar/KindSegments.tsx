@@ -41,12 +41,19 @@ export interface Segment {
   /** The icon's drawing sits small in its file: show the middle of it. */
   zoom?: boolean;
   rows: SegmentRow[];
+  /** How many more it holds that this reader cannot open: counted, not listed. */
+  locked?: number;
 }
 
 interface KindSegmentsProps {
   segments: Segment[];
   favourites: ReturnType<typeof useFavourites>;
+  /** What the line standing for a segment's locked rows does: opens the join CTA. */
+  onLocked?: () => void;
 }
+
+/** Everything a segment holds, the rows a guest cannot open included. */
+const sizeOf = (s: Segment) => s.rows.length + (s.locked ?? 0);
 
 /**
  * A list folded by kind: one segment per kind, biggest first, each opening
@@ -64,15 +71,19 @@ interface KindSegmentsProps {
  *
  * On a phone a row is the name and one line, and the whole row opens the
  * details (DetailSheet); the heart and the way out are there.
+ *
+ * Where a reader is shown only some of a segment (a guest in Spots), the
+ * segment still counts all of it, and its last line says how many more
+ * there are and is the way to join.
  */
-export function KindSegments({ segments, favourites }: KindSegmentsProps) {
+export function KindSegments({ segments, favourites, onLocked }: KindSegmentsProps) {
   const phone = useIsPhone();
   const groups = useMemo(
     () =>
       segments
-        .filter((s) => s.rows.length > 0)
+        .filter((s) => sizeOf(s) > 0)
         .map((s, i) => ({ s, i }))
-        .sort((a, b) => b.s.rows.length - a.s.rows.length || a.i - b.i)
+        .sort((a, b) => sizeOf(b.s) - sizeOf(a.s) || a.i - b.i)
         .map((x) => x.s),
     [segments],
   );
@@ -97,7 +108,7 @@ export function KindSegments({ segments, favourites }: KindSegmentsProps) {
               </span>
               <span className={styles.headText}>
                 <span className={styles.kind}>
-                  {seg.label} <span className={styles.n}>{seg.rows.length}</span>
+                  {seg.label} <span className={styles.n}>{sizeOf(seg)}</span>
                 </span>
                 <span className={styles.about}>{seg.about}</span>
               </span>
@@ -146,6 +157,17 @@ export function KindSegments({ segments, favourites }: KindSegmentsProps) {
                     )}
                   </li>
                 ))}
+                {seg.locked ? (
+                  <li className={styles.lockRow}>
+                    <button type="button" className={styles.lock} onClick={onLocked}>
+                      <MaterialIcon name="lock" size={15} />
+                      <span className={styles.lockText}>
+                        {seg.locked} more for Nothing Club members
+                      </span>
+                      <span className={styles.lockJoin}>Join</span>
+                    </button>
+                  </li>
+                ) : null}
               </ol>
             )}
           </li>

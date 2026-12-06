@@ -3,15 +3,15 @@
   inset: 0;
   display: flex;
   flex-direction: column;
-  padding: clamp(16px, 3vw, 36px) clamp(16px, 3vw, 36px) 72px;
+  padding: clamp(16px, 3vw, 36px);
   background: #0c0c0f;
   color: #f4f4f6;
 }
-/* Running: pure black, and the version switcher is covered too. */
-.page.black {
-  z-index: 60;
-  background: #000;
-  padding: 0;
+/* Running: there is nothing to point at, so there is no pointer either.
+   Forced, because the desktop's own pointer is forced on everything (base.css). */
+.page.running,
+.page.running * {
+  cursor: none !important;
 }
 
 .top {
@@ -19,6 +19,16 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  transition: opacity 0.35s;
+}
+/* Everything but the figures leaves when it starts. It keeps its place, so
+   the figures' way to the middle can be measured from where they stand. */
+.rest {
+  transition: opacity 0.35s;
+}
+.running .top,
+.running .rest {
+  opacity: 0;
 }
 .code {
   font-family: 'DM Mono', ui-monospace, monospace;
@@ -56,6 +66,22 @@
   text-transform: uppercase;
   text-wrap: balance;
 }
+/* The two lines of the title. The figures are the part that travels to the
+   middle of the page and counts down there (Silence.tsx sets how far). */
+.digits,
+.title .rest {
+  display: block;
+}
+.digits {
+  font-variant-numeric: tabular-nums;
+  transition: translate 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.intro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
 .body {
   margin: 0;
   max-width: 42ch;
@@ -74,65 +100,26 @@
   font-size: 18px;
   font-weight: 800;
   color: #0d1a00;
+  text-decoration: none;
   cursor: pointer;
 }
 .go:hover {
   background: var(--c-accent-tint);
 }
-
-/* While it runs: a small grey clock and a stop link that only shows when
-   you go looking for it. */
-.quiet {
-  position: absolute;
-  left: 50%;
-  bottom: 28px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  transform: translateX(-50%);
-}
-.clock {
-  font-family: 'DM Mono', ui-monospace, monospace;
-  font-size: 13px;
-  color: #6a6a70;
-  font-variant-numeric: tabular-nums;
-}
-.stop {
-  border: none;
-  background: none;
-  padding: 4px 8px;
-  font-family: inherit;
-  font-size: 12px;
-  color: #8e8e94;
-  text-decoration: underline;
-  opacity: 0;
-  cursor: pointer;
-  transition: opacity 0.3s;
-}
-.quiet:hover .stop,
-.stop:focus-visible {
-  opacity: 1;
+.go:active {
+  background: var(--c-accent-shade-1);
 }
 
 .home:focus-visible,
-.go:focus-visible,
-.stop:focus-visible {
+.go:focus-visible {
   outline: 2px solid var(--c-select);
   outline-offset: 3px;
 }
 
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .stop {
+  .top,
+  .rest,
+  .digits {
     transition: none;
   }
 }

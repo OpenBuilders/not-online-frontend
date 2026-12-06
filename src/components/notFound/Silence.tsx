@@ -1,80 +1,109 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { cx } from '@/lib/cx';
 import styles from './Silence.module.css';
 
-const LENGTH = 404; // seconds: six minutes and forty-four
+const LENGTH = 244; // seconds: four minutes and four, 4:04
+/** How long the figures take to reach the middle, in ms. The count and the watching begin when they are there. */
+const TRAVEL = 900;
+/** A hand resting on a mouse is not a move: the pointer may drift this far, in px. */
+const DRIFT = 8;
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
-type Phase = 'ready' | 'running' | 'done' | 'stopped';
+type Phase = 'ready' | 'running' | 'done' | 'failed';
 
 /**
- * 404 seconds of nothing. One button; then the screen goes black,
- * full-screen where the browser allows it, with a small clock counting
- * down at the bottom and nothing else. Escape or the stop link ends it
- * early, and the page tells you how long you lasted.
+ * The 404: 4:04 of nothing. One button. Pressing it takes everything off
+ * the page but the figures of the title, which travel to the middle and
+ * start counting down. The page stays where it is: no full screen.
+ *
+ * Nothing means nothing: move the pointer, press a key, touch the screen,
+ * scroll or leave the tab, and it has failed. The page then shows how long
+ * it lasted, as its title, and offers another try. Sat through to the end,
+ * it says "That was nothing" and leads back to the desktop.
  */
 export function Silence() {
   const [phase, setPhase] = useState<Phase>('ready');
   const [left, setLeft] = useState(LENGTH);
   const endsAt = useRef(0);
-
-  const leaveFullscreen = () => {
-    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
-  };
+  const page = useRef<HTMLElement>(null);
+  const digits = useRef<HTMLSpanElement>(null);
+  const running = phase === 'running';
 
   const start = () => {
-    endsAt.current = Date.now() + LENGTH * 1000;
+    endsAt.current = Date.now() + TRAVEL + LENGTH * 1000;
     setLeft(LENGTH);
     setPhase('running');
-    // Full screen is a bonus, not a requirement: some browsers refuse it.
-    void document.documentElement.requestFullscreen?.().catch(() => {});
   };
 
-  const stop = () => {
-    setPhase('stopped');
-    leaveFullscreen();
-  };
-
-  useEffect(() => {
-    if (phase !== 'running') return;
-    const t = window.setInterval(() => {
-      const s = Math.max(0, Math.ceil((endsAt.current - Date.now()) / 1000));
-      setLeft(s);
-      if (s === 0) {
-        setPhase('done');
-        leaveFullscreen();
+  // The figures leave the title for the middle of the page. Nothing else
+  // changes its place (the rest only fades), so the way there is the
+  // distance between the two middles, measured once and again on a resize.
+  // Written to the element itself: it is one visual property, and state
+  // here would re-render the page to move a number.
+  useLayoutEffect(() => {
+    if (!running) return;
+    const el = digits.current;
+    const box = page.current;
+    if (!el || !box) return;
+    const place = (travel: boolean) => {
+      if (!travel) el.style.transition = 'none';
+      el.style.translate = '';
+      const at = el.getBoundingClientRect();
+      const middle = box.getBoundingClientRect();
+      el.style.translate = `0 ${middle.top + middle.height / 2 - (at.top + at.height / 2)}px`;
+      if (!travel) {
+        // Read once so the jump is applied before the transition comes back.
+        void el.offsetHeight;
+        el.style.transition = '';
       }
-    }, 250);
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && stop();
-    // Leaving full screen with the browser's own Escape counts as stopping.
-    const onFs = () => !document.fullscreenElement && setPhase((p) => (p === 'running' ? 'stopped' : p));
-    window.addEventListener('keydown', onKey);
-    document.addEventListener('fullscreenchange', onFs);
-    return () => {
-      window.clearInterval(t);
-      window.removeEventListener('keydown', onKey);
-      document.removeEventListener('fullscreenchange', onFs);
     };
-  }, [phase]);
+    place(true);
+    const onResize = () => place(false);
+    window.addEventListener('resize', onResize);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      el.style.translate = '';
+    };
+  }, [running]);
 
-  if (phase === 'running') {
-    return (
-      <main className={cx(styles.page, styles.black)}>
-        <h1 className={styles.srOnly}>Nothing is happening. {fmt(left)} left.</h1>
-        <div className={styles.quiet}>
-          <span className={styles.clock}>{fmt(left)}</span>
-          <button type="button" className={styles.stop} onClick={stop}>
-            Stop
-          </button>
-        </div>
-      </main>
-    );
-  }
+  // The count, and the watching for a move. Both begin when the figures arrive.
+  useEffect(() => {
+    if (!running) return;
+    const armedAt = endsAt.current - LENGTH * 1000;
+    const tick = window.setInterval(() => {
+      const s = Math.min(LENGTH, Math.max(0, Math.ceil((endsAt.current - Date.now()) / 1000)));
+      setLeft(s);
+      if (s === 0) setPhase('done');
+    }, 250);
+
+    const fail = () => {
+      if (Date.now() >= armedAt) setPhase('failed');
+    };
+    let from: { x: number; y: number } | null = null;
+    const onMove = (e: PointerEvent) => {
+      if (Date.now() < armedAt) return;
+      from ??= { x: e.clientX, y: e.clientY };
+      if (Math.hypot(e.clientX - from.x, e.clientY - from.y) > DRIFT) setPhase('failed');
+    };
+    const onHide = () => {
+      if (document.hidden) fail();
+    };
+    const acts = ['pointerdown', 'keydown', 'wheel', 'touchstart'] as const;
+    window.addEventListener('pointermove', onMove);
+    acts.forEach((a) => window.addEventListener(a, fail, { passive: true }));
+    document.addEventListener('visibilitychange', onHide);
+    return () => {
+      window.clearInterval(tick);
+      window.removeEventListener('pointermove', onMove);
+      acts.forEach((a) => window.removeEventListener(a, fail));
+      document.removeEventListener('visibilitychange', onHide);
+    };
+  }, [running]);
 
   const lasted = LENGTH - left;
   return (
-    <main className={styles.page}>
-      <header className={styles.top}>
+    <main ref={page} className={cx(styles.page, running && styles.running)}>
+      <header className={styles.top} inert={running}>
         <span className={styles.code}>Error 404</span>
         <a className={styles.home} href="/">
           Back to the desktop
@@ -82,35 +111,34 @@ export function Silence() {
       </header>
 
       <div className={styles.centre}>
-        {phase === 'ready' && (
+        {(phase === 'ready' || running) && (
           <>
             <h1 className={styles.title}>
-              404 seconds
-              <br />
-              of nothing
+              <span ref={digits} className={styles.digits}>
+                {fmt(running ? left : LENGTH)}
+              </span>{' '}
+              <span className={styles.rest}>of nothing</span>
             </h1>
-            <p className={styles.body}>
-              This page does not exist, so have it the way it is: six minutes and forty-four seconds with no feed, no sound and
-              no page. Just this.
-            </p>
-            <button type="button" className={styles.go} onClick={start}>
-              Start nothing
-            </button>
+            <div className={cx(styles.intro, styles.rest)} inert={running}>
+              <p className={styles.body}>There’s nothing. Use it as an opportunity for a deep breath.</p>
+              <button type="button" className={styles.go} onClick={start}>
+                Start
+              </button>
+            </div>
           </>
         )}
         {phase === 'done' && (
           <>
-            <h1 className={styles.title}>That was 404 seconds of nothing</h1>
-            <p className={styles.body}>How was it? You do not have to tell anyone.</p>
-            <button type="button" className={styles.go} onClick={start}>
-              Again
-            </button>
+            <h1 className={styles.title}>That was nothing</h1>
+            <a className={styles.go} href="/">
+              Back to something
+            </a>
           </>
         )}
-        {phase === 'stopped' && (
+        {phase === 'failed' && (
           <>
-            <h1 className={styles.title}>You lasted {fmt(lasted)}</h1>
-            <p className={styles.body}>{lasted < 60 ? 'Nothing is harder than it looks.' : 'Respectable. Nothing will wait for you.'}</p>
+            <h1 className={cx(styles.title, styles.digits)}>{fmt(lasted)}</h1>
+            <p className={styles.body}>Nothing is harder than it looks</p>
             <button type="button" className={styles.go} onClick={start}>
               Try again
             </button>

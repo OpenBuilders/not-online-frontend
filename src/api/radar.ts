@@ -78,7 +78,7 @@ export interface RadarItem {
   pick: boolean;
   /** Present on a pick that gets the full row. */
   feature: PickFeature | null;
-  /** Its lettering picture, where it is not the bundled one for this id (Lettering.tsx). */
+  /** The address of its lettering picture (a CDN URL from the database). Without one the card shows the kind's icon (Lettering.tsx). */
   lettering?: string;
 }
 
@@ -107,7 +107,7 @@ export interface Spot {
   checked: boolean;
   /** A NOT pick: a place we stand behind. Set by hand. */
   pick: boolean;
-  /** Its lettering picture, where it is not the bundled one for this id. */
+  /** The address of its lettering picture, as for a listing. Without one the card shows the kind's icon. */
   lettering?: string;
 }
 

@@ -12,7 +12,19 @@ import {
 import { siteUrl } from '@/data/siteTemplates';
 import { useAppState } from '@/state/AppStateContext';
 import { useWindowManager } from '@/state/WindowManagerContext';
+import type { OpenWindowOptions } from '@/types';
 import styles from './WebsiteBuilderWidget.module.css';
+
+/** Path that opens the builder on load: not.online/you. */
+const BUILDER_DEEPLINK = '/you';
+
+const BUILDER_WINDOW: OpenWindowOptions = {
+  kind: 'websiteBuilder',
+  title: 'Your links page',
+  width: 1040,
+  height: 660,
+  singleton: true,
+};
 
 interface WebsiteBuilderWidgetProps {
   desktopRef: RefObject<HTMLElement | null>;
@@ -104,8 +116,15 @@ export function WebsiteBuilderWidget({ desktopRef }: WebsiteBuilderWidgetProps) 
     copiedTimer.current = setTimeout(() => setCopied(false), 1400);
   }
 
-  const open = () =>
-    openWindow({ kind: 'websiteBuilder', title: 'Your links page', width: 1040, height: 660, singleton: true });
+  const open = () => openWindow(BUILDER_WINDOW);
+
+  // Deeplink: not.online/you serves this app (see wrangler.jsonc) and lands
+  // straight in the builder. The address is left as it is, so the link stays
+  // shareable and a reload opens the builder again.
+  useEffect(() => {
+    if (window.location.pathname.replace(/\/+$/, '') !== BUILDER_DEEPLINK) return;
+    openWindow(BUILDER_WINDOW);
+  }, [openWindow]);
 
   return (
     <WidgetShell id="widgetWeb" desktopRef={desktopRef} x={1140} y={330} dragAnywhere>

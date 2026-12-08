@@ -3,6 +3,7 @@ import { DesktopIconLayer } from '@/components/desktop/DesktopIconLayer';
 import { HomeBar } from '@/components/desktop/HomeBar';
 import { TopRow } from '@/components/desktop/TopRow';
 import { LoginScreen } from '@/components/login/LoginScreen';
+import { RadarBeamWidget } from '@/components/widgets/RadarBeamWidget';
 import { SmmWidget } from '@/components/widgets/SmmWidget';
 import { WebsiteBuilderWidget } from '@/components/widgets/WebsiteBuilderWidget';
 import { WindowManager } from '@/components/windows/WindowManager';
@@ -55,10 +56,13 @@ export function Desktop() {
 
       <TopRow onRequestLogin={requestLogin} />
 
-      {/* Radar, Toolbox and Orgs are still parked — their tools don't exist
-          here yet. The links page and the media kit do. */}
+      {/* Toolbox and Orgs are still parked — their tools don't exist here
+          yet. Radar has one face, the illustrated one; the earlier sweep
+          (RadarWidget) is kept in the tree but not rendered. It stands
+          third in the widgets' column, under the other two. */}
       <SmmWidget desktopRef={desktopRef} />
       <WebsiteBuilderWidget desktopRef={desktopRef} />
+      <RadarBeamWidget desktopRef={desktopRef} />
 
       <DesktopIconLayer desktopRef={desktopRef} />
       {/* MySubmissions is kept in the tree but no longer rendered. Every

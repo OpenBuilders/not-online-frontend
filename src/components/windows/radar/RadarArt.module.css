@@ -1,0 +1,72 @@
+/* A dark, quiet field; the colour is only in the mark. */
+.art {
+  --mark: #a8ff1a;
+  position: relative;
+  overflow: hidden;
+  background: #141416;
+}
+.event {
+  --mark: #a8ff1a;
+}
+.call {
+  --mark: #ff1a91;
+}
+
+.mark {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: var(--mark);
+  stroke: var(--mark);
+  stroke-width: 0;
+}
+/* The rendered icon fills the square edge to edge; each brings its own ground. */
+.icon {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* Outlined marks set their own stroke-width; filled ones carry none. */
+.mark [stroke-width] {
+  fill: none;
+}
+
+/* Where it is, on a tag in the top corner: the city in bold, the venue
+   under it, cut short rather than wrapped. Leaves the right edge to the
+   card's sticker and heart. */
+.place {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: flex;
+  flex-direction: column;
+  max-width: 62%;
+  color: #fff;
+  line-height: 1.25;
+}
+.place b {
+  font-size: 12px;
+  font-weight: 800;
+}
+.place span {
+  overflow: hidden;
+  font-size: 10.5px;
+  color: rgba(255, 255, 255, 0.55);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The type, small, at the foot: a label, not a headline. */
+.word {
+  position: absolute;
+  left: 10px;
+  bottom: 9px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.5);
+}

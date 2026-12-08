@@ -1,0 +1,7 @@
+/* The body is a centred flex box for the desktop; the 404 just takes the
+   whole viewport instead. */
+.root {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}

@@ -1,0 +1,40 @@
+/* A small sticker: lime for anyone, pink for by application — the same two
+   colours that split going from applying everywhere else in Radar. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  border: 1px solid var(--c-ink);
+  border-radius: 999px;
+  padding: 2px 8px 2px 6px;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.lime {
+  background: var(--c-accent);
+  color: #0d1a00;
+}
+.pink {
+  background: var(--c-accent-2);
+  color: var(--c-white);
+}
+.md {
+  padding: 4px 10px 4px 8px;
+  font-size: 10.5px;
+}
+@media (max-width: 760px) {
+  .compact {
+    padding: 3px;
+  }
+  .compact .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}

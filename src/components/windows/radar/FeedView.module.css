@@ -1,0 +1,10 @@
+.feed {
+  display: flex;
+  flex-direction: column;
+}
+
+/* The list's own grid (GridView.module.css), a month at a time. */
+.entries {
+  padding-top: 4px;
+  margin-bottom: 10px;
+}

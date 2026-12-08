@@ -1,0 +1,162 @@
+/* The one full-row card: a dark panel with the poster lying on it as a
+   print. The print is taller than the panel and hangs over both edges, so
+   the panel keeps a margin above and below for it. */
+.feature {
+  position: relative;
+  /* The window's body is a flex column; without this the banner is squeezed flat. */
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  min-height: 104px;
+  margin: 8px 0;
+  padding: 0 34px 0 14px;
+  border-radius: 14px;
+  background: #0d0d0f;
+  color: var(--c-white);
+  text-decoration: none;
+  transition: box-shadow 0.15s ease;
+}
+/* The whole banner is the link, so the whole banner answers. */
+.feature:hover {
+  box-shadow: 0 0 0 2px var(--c-accent);
+}
+.feature:active {
+  box-shadow: 0 0 0 2px var(--c-accent-shade-1);
+}
+.feature:focus-visible {
+  outline: 2px solid var(--c-select);
+  outline-offset: 2px;
+}
+
+/* The poster whole, whatever its shape: the width is fixed, the height is its own. */
+.print {
+  display: block;
+  width: 96px;
+  margin: -12px 0;
+  border: 3px solid var(--c-white);
+  border-radius: 3px;
+  background: var(--c-white);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+  transform: rotate(-4deg);
+  transition: transform 0.2s ease;
+}
+.print img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 150px;
+  object-fit: contain;
+}
+.feature:hover .print {
+  transform: rotate(-1.5deg) translateY(-2px);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 12px 0;
+}
+.top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.kicker {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: rgba(255, 255, 255, 0.6);
+}
+.now {
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: var(--c-accent);
+  padding: 2px 7px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: #0d1a00;
+}
+
+/* One line, one size: what it is in white, when it is in lime. */
+.title {
+  display: block;
+  font-family: 'Archivo', sans-serif;
+  font-size: clamp(21px, 3.6vw, 31px);
+  font-stretch: 88%;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.6px;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+.when {
+  color: var(--c-accent);
+  white-space: nowrap;
+}
+.where {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: rgba(255, 255, 255, 0.72);
+}
+.where b {
+  font-weight: 700;
+  color: var(--c-white);
+}
+
+/* Not a control: the sign that the banner leads somewhere. */
+.go {
+  position: absolute;
+  top: 9px;
+  right: 10px;
+  color: rgba(255, 255, 255, 0.5);
+  transition:
+    color 0.15s ease,
+    transform 0.15s ease;
+}
+.feature:hover .go {
+  color: var(--c-accent);
+  transform: translate(1px, -1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .feature,
+  .print,
+  .go {
+    transition: none;
+  }
+}
+
+/* Phone: the same banner, a smaller print, the address free to wrap. */
+@media (max-width: 560px) {
+  .feature {
+    gap: 12px;
+    padding: 0 26px 0 10px;
+  }
+  .print {
+    width: 78px;
+  }
+  /* The kicker was cut to two words and an ellipsis here; the venue under the title says it anyway. */
+  .kicker {
+    display: none;
+  }
+  .where {
+    align-items: flex-start;
+    font-size: 12.5px;
+  }
+}

@@ -1,0 +1,93 @@
+.heart {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--c-faint);
+  cursor: pointer;
+}
+.heart svg {
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+.heart:hover {
+  background: rgba(0, 0, 0, 0.05);
+  color: var(--c-accent-2);
+}
+/* Saved: the heart itself is pink, inside and out. */
+.heart.on,
+.heart.on:hover {
+  color: var(--c-accent-2);
+}
+.heart.on svg {
+  fill: currentColor;
+}
+.dark {
+  color: rgba(255, 255, 255, 0.6);
+}
+.dark:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+.heart:focus-visible {
+  outline: 2px solid var(--c-select);
+  outline-offset: 2px;
+}
+
+/*
+  On a preview's corner: a small dark disc, so the heart reads on lime,
+  white and black pictures alike. The disc is 26px; the area that takes the
+  press reaches 7px past it on every side.
+*/
+.corner,
+.corner.dark {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 1;
+  width: 26px;
+  height: 26px;
+  background: rgba(13, 13, 15, 0.7);
+  color: var(--c-white);
+}
+.corner::after {
+  content: '';
+  position: absolute;
+  inset: -7px;
+}
+.corner svg {
+  width: 15px;
+  height: 15px;
+}
+.corner:hover,
+.corner.dark:hover {
+  background: rgba(13, 13, 15, 0.92);
+  color: var(--c-accent-2);
+}
+.corner:active {
+  transform: scale(0.92);
+}
+.corner.on,
+.corner.on:hover {
+  color: var(--c-accent-2);
+}
+
+/* Phone: the same heart in a target a thumb can hit. */
+@media (max-width: 760px) {
+  .heart {
+    width: 36px;
+    height: 36px;
+  }
+  .corner,
+  .corner.dark {
+    width: 26px;
+    height: 26px;
+  }
+}

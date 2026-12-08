@@ -1,0 +1,44 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+/* ---- the list ---------------------------------------------------------- */
+
+.feed {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: 10px;
+  /* Cards in a row share a height, so their hearts and links line up. */
+  align-items: stretch;
+}
+.empty {
+  padding: 30px 16px;
+  border: 1px dashed rgba(0, 0, 0, 0.16);
+  border-radius: 14px;
+  font-size: 12px;
+  text-align: center;
+  color: var(--c-muted);
+}
+
+/* The layout switch, pinned to the far end of the filters. */
+.end {
+  margin-left: auto;
+}
+
+/* Phone: one row, as in Events (RadarWindow.module.css). */
+@media (max-width: 760px) {
+  .filters {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+}

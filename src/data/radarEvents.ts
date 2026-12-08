@@ -14,7 +14,7 @@
  *   when there is one.
  */
 
-import type { Door } from '@/data/artIndex';
+import type { Door } from '@/data/radarDoor';
 
 export type RadarGroup = 'event' | 'call';
 export type EventType = 'exhibition' | 'fair' | 'biennial' | 'art week' | 'auction';

@@ -1,5 +1,5 @@
 import { MaterialIcon } from '@/components/shared/MaterialIcon';
-import type { Door } from '@/data/artIndex';
+import type { Door } from '@/data/radarDoor';
 import { cx } from '@/lib/cx';
 import styles from './DoorChip.module.css';
 import { ACCESS } from './indexMeta';

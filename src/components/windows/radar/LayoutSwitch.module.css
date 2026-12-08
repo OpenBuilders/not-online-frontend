@@ -39,38 +39,6 @@
   outline-offset: 1px;
 }
 
-/* The way out to Google Maps: in the same control, told apart by a rule. */
-.rule {
-  align-self: stretch;
-  width: 1px;
-  margin: 4px 3px;
-  background: rgba(0, 0, 0, 0.14);
-}
-.out {
-  gap: 4px;
-  padding-right: 8px;
-}
-.out:hover {
-  background: rgba(0, 0, 0, 0.06);
-}
-.badge {
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.07);
-  padding: 1px 6px;
-  font-size: 10px;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  color: var(--c-ink);
-}
-/* Nothing to open yet (no city chosen): there, but quiet. */
-.waiting,
-.waiting:hover {
-  background: transparent;
-  color: var(--c-dim);
-  opacity: 0.5;
-  cursor: default;
-}
-
 /* Phone: each choice is its icon alone, in a target a thumb can hit, so the
    switch shares one row with the filters. The words stay for a screen reader. */
 @media (max-width: 760px) {

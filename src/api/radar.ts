@@ -1,4 +1,4 @@
-import type { Door } from '@/data/artIndex';
+import type { Door } from '@/data/radarDoor';
 import { CALL_TYPES, EVENT_TYPES, type RadarGroup, type RadarType } from '@/data/radar';
 import { SPOT_TYPES, type SpotType } from '@/data/spots';
 

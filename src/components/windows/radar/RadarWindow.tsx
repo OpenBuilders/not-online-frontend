@@ -56,8 +56,7 @@ const SECTIONS: { id: Section; label: string; icon: string }[] = [
  * On radar has three pages, three answers to "what is there for me right
  * now": what is showing (dated), where artists actually go (undated,
  * personal), and what you can enter this round (calls with a deadline).
- * They are told apart rather than merged. (Who keeps taking applications
- * round after round, the Organisations index, is parked: parked/IndexTab.)
+ * They are told apart rather than merged.
  */
 const PAGES: { id: Page; label: string; hint: string }[] = [
   { id: 'events', label: 'Events', hint: 'Shows, fairs and biennials' },
@@ -67,7 +66,7 @@ const PAGES: { id: Page; label: string; hint: string }[] = [
 
 /**
  * How a listing is laid out. By kind first: it is the layout every list
- * opens in. The map is parked, not deleted (parked/MapView.tsx).
+ * opens in.
  * (v2: By kind became the default, so v1's remembered "List" is left behind.)
  */
 type Layout = 'list' | 'kind' | 'date';

@@ -35,7 +35,7 @@ const PICK_ORGANISERS: string[] = ['House Objets'];
 /** The picks that get the full row instead of a card, by listing id. */
 const FEATURES: Record<string, PickFeature> = {
   'gift-of-nothing-2026-london': {
-    image: '/assets/radar/picks/gift-of-nothing.webp',
+    image: 'https://not.ams3.cdn.digitaloceanspaces.com/tools/radar/gift-of-nothing.webp',
     kicker: 'Group exhibition · Galleria Objets x CULTOFNOT',
     address: '92 Brick Lane, London E1 6RL',
     about:

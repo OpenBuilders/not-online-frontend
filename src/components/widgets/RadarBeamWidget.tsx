@@ -132,7 +132,7 @@ export function RadarBeamWidget({ desktopRef }: RadarBeamWidgetProps) {
           <div className={styles.face}>
             <img
               className={styles.dish}
-              src="/assets/radar/radar_widget_illustration.png"
+              src="https://not.ams3.cdn.digitaloceanspaces.com/tools/radar/radar_widget_illustration.png"
               alt=""
               aria-hidden="true"
             />

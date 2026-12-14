@@ -1,0 +1,558 @@
+/*
+  The media kit's chrome (SmmWindow.module.css): a rail of sections, the
+  work on the right. As there, the rail is icons until it is pointed at,
+  and as there it is in the flow: opening it narrows the list beside it.
+  --rail is the rail's width at this moment, closed or open; everything
+  that hangs beside the rail (the panels, the test switch) is placed from
+  it, so it all moves over together.
+*/
+.window {
+  --rail: 54px;
+  position: relative;
+  display: flex;
+  height: 100%;
+  overflow: hidden;
+}
+/* Open while pointed at, or while the keyboard is in it. Not on any focus:
+   a section clicked with the mouse keeps the focus, and the rail would
+   stay open after the cursor had left. */
+.window:has(.rail:hover),
+.window:has(.rail :focus-visible) {
+  --rail: 172px;
+}
+
+.rail {
+  position: relative;
+  flex-shrink: 0;
+  /* Its shadow lies over the list and the test switch (25), under the panels (30). */
+  z-index: 26;
+  width: var(--rail);
+  background: var(--c-paper-3);
+  border-right: 1px solid rgba(0, 0, 0, 0.08);
+  padding: 10px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow: hidden;
+  transition:
+    width 0.16s ease,
+    box-shadow 0.16s ease;
+}
+.rail:hover,
+.rail:has(:focus-visible) {
+  box-shadow: 6px 0 22px rgba(0, 0, 0, 0.14);
+}
+.railItem {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 12px;
+  width: 156px;
+  background: transparent;
+  border: none;
+  border-radius: 9px;
+  padding: 10px 9px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--c-dim);
+  cursor: pointer;
+  text-align: left;
+  white-space: nowrap;
+}
+/* Fades rather than unmounting: the row keeps its full width behind the
+   clip, so the icons never shift as the rail opens. */
+.railLabel {
+  opacity: 0;
+  transition: opacity 0.14s ease;
+}
+.rail:hover .railLabel,
+.rail:has(:focus-visible) .railLabel {
+  opacity: 1;
+}
+.railItem:hover {
+  background: rgba(0, 0, 0, 0.05);
+  color: var(--c-near-black);
+}
+.railItem:active {
+  background: rgba(0, 0, 0, 0.1);
+}
+.railItem.on,
+.railItem.on:hover {
+  background: var(--c-ink);
+  color: var(--c-white);
+}
+.railItem:focus-visible {
+  outline: 2px solid var(--c-select);
+  outline-offset: -2px;
+}
+/* Share a place, at the foot of the rail: a round button while the rail is closed, a pill with its words once it opens. */
+.railShare {
+  flex-shrink: 0;
+  /* A circle with the icon in its middle while the rail is closed; a pill
+     exactly as wide as its icon and words once it opens, no wider. It is
+     set from its left edge, so the icon stays where it was as the pill
+     grows out to the right; the words are always there and only fade in. */
+  align-self: flex-start;
+  justify-content: flex-start;
+  gap: 7px;
+  height: 38px;
+  max-width: 38px;
+  margin-top: auto;
+  padding: 0 14px 0 11px;
+  overflow: hidden;
+  white-space: nowrap;
+  transition: max-width 0.16s ease;
+}
+.railShare > :first-child {
+  flex-shrink: 0;
+}
+.railShareLabel {
+  opacity: 0;
+  transition: opacity 0.14s ease;
+}
+.rail:hover .railShare,
+.rail:has(:focus-visible) .railShare {
+  max-width: 156px;
+}
+.rail:hover .railShareLabel,
+.rail:has(:focus-visible) .railShareLabel {
+  opacity: 1;
+}
+/* On a phone it sits in the desktop's close bar, outside this window: the
+   same round button as the pink cross beside it (HomeBar's .hb). */
+.footShare.footShare {
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  padding: 0;
+}
+/* What opens from the foot of the rail floats beside it, over the list, and leaves the list where it was. */
+.sharePanel {
+  position: absolute;
+  left: calc(var(--rail) + 8px);
+  bottom: 10px;
+  z-index: 30;
+  width: min(360px, calc(100% - var(--rail) - 20px));
+  border-radius: 14px;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.28);
+}
+/* What the open page is about hangs under the tabs, over the list, on the
+   side of the tab it was opened from: left, middle or right. */
+.infoPanel {
+  position: absolute;
+  top: 82px;
+  z-index: 30;
+  width: min(380px, calc(100% - var(--rail) - 32px));
+  max-height: calc(100% - 82px - 12px);
+}
+.infoAt_events {
+  left: calc(var(--rail) + 16px);
+}
+.infoAt_spots {
+  right: 0;
+  left: var(--rail);
+  margin-inline: auto;
+}
+.infoAt_calls {
+  right: 16px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rail,
+  .railLabel,
+  .railShare,
+  .railShareLabel {
+    transition: none;
+  }
+}
+
+/* The body scrolls, the rail beside it never does. */
+.body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  /* The scrollbar's lane is kept even when a short view does not scroll, so
+     nothing pinned to the right shifts between layouts. */
+  scrollbar-gutter: stable;
+  padding: 16px;
+  background: var(--c-paper);
+  color: var(--c-ink);
+}
+
+/* ---- the controls -------------------------------------------------------- */
+
+.controls {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+}
+
+/*
+  Going or applying — the first decision, so the biggest control in the
+  window. Two halves of one pill rather than two buttons, because they are
+  two halves of one question.
+*/
+.groups {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--c-ink);
+  border-radius: 14px;
+  padding: 3px;
+  gap: 3px;
+  background: var(--c-white);
+}
+/* A page: its tab, and on the open one the "i" after a hairline. The
+   two are siblings in one coloured box, not a button inside a button. */
+.group {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  border-radius: 11px;
+  color: var(--c-ink);
+}
+.group:hover {
+  background: rgba(0, 0, 0, 0.05);
+}
+.group:has(.groupTab:active) {
+  background: rgba(0, 0, 0, 0.1);
+}
+.group.groupOn,
+.group.groupOn:hover {
+  background: var(--c-ink);
+  color: var(--c-white);
+}
+.groupTab {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  min-width: 0;
+  border: none;
+  border-radius: 11px;
+  background: transparent;
+  padding: 8px 12px;
+  font-family: inherit;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+}
+.groupTab:focus-visible {
+  outline: 2px solid var(--c-select);
+  outline-offset: 2px;
+}
+/* White on the ink of the open tab, at its right end, behind a hairline. */
+.groupInfo {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  border: none;
+  border-radius: 0 11px 11px 0;
+  background: transparent;
+  padding: 0;
+  color: var(--c-white);
+  cursor: pointer;
+}
+.groupInfo::before {
+  content: '';
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: 0;
+  width: 1px;
+  background: rgba(255, 255, 255, 0.28);
+}
+.groupInfo:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+.groupInfo:active {
+  background: rgba(255, 255, 255, 0.24);
+}
+/* Open: the button turns over, ink on white. */
+.groupInfo[aria-expanded='true'] {
+  background: var(--c-white);
+  color: var(--c-ink);
+  box-shadow: inset 0 0 0 2px var(--c-ink);
+}
+.groupInfo:focus-visible {
+  outline: 2px solid var(--c-select);
+  outline-offset: 2px;
+}
+/* The phone's own "i", apart from the tabs (see the phone block). */
+.infoPhone {
+  display: none;
+}
+.groupLabel {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 6px;
+  font-family: 'Archivo', sans-serif;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+  text-transform: uppercase;
+}
+.groupHint {
+  font-size: 11px;
+  opacity: 0.65;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* The layout switch, pinned to the far end. */
+.filtersEnd {
+  margin-left: auto;
+}
+
+.pickToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid rgba(0, 0, 0, 0.14);
+  border-radius: 999px;
+  background: var(--c-white);
+  padding: 7px 12px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--c-dim);
+  cursor: pointer;
+}
+.pickToggle:hover {
+  border-color: var(--c-ink);
+  color: var(--c-ink);
+}
+.pickToggle.pickToggleOn,
+.pickToggle.pickToggleOn:hover {
+  background: var(--c-accent);
+  border-color: var(--c-ink);
+  color: #0d1a00;
+}
+.pickToggle:focus-visible {
+  outline: 2px solid var(--c-select);
+  outline-offset: 2px;
+}
+
+/* The line under the title drops below it rather than squeezing into a column beside it. */
+.pageHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+}
+.pageTitle {
+  margin: 0;
+  font-family: 'Archivo', sans-serif;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  text-transform: uppercase;
+}
+.pageSub {
+  margin: 0;
+  font-size: 12px;
+  color: var(--c-muted);
+}
+
+/*
+  Phone: the rail becomes a tab bar along the top, back in the flow (there
+  is no hover to open it with). On radar keeps its icon and its name,
+  Favourites is the heart alone, and Share a place moves to the foot of
+  the window. The hover rules are named again, or they keep winning here
+  and a tap opens the desktop's rail.
+*/
+/*
+  On a phone a tool needs the whole phone: the window Radar is in takes
+  the screen but for an 8px rim, whatever size the desktop it stands on
+  gives its windows. It is said from here because it is Radar's need and
+  not every window's: the frame is the child of the desktop that holds
+  this .window. The desktop's own bar floats over the window's foot, which
+  is kept clear for it (--fab-bottom, the list's last padding).
+*/
+@media (max-width: 760px) {
+  :global(#desktop) > :has(.window) {
+    top: calc(8px + env(safe-area-inset-top)) !important;
+    left: 8px !important;
+    width: calc(100% - 16px) !important;
+    max-width: none !important;
+    height: calc(100% - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important;
+    max-height: none !important;
+  }
+}
+
+@media (max-width: 760px) {
+  .window {
+    /* How far the round buttons at the foot stand above the window's own foot. */
+    --fab-bottom: 14px;
+    flex-direction: column;
+  }
+  .rail,
+  .rail:hover,
+  .rail:has(:focus-visible) {
+    position: static;
+    width: auto;
+    flex-direction: row;
+    align-items: center;
+    gap: 4px;
+    padding: 8px;
+    border-right: none;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+    box-shadow: none;
+    transition: none;
+  }
+  .railItem {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    min-height: 40px;
+    justify-content: center;
+    gap: 5px;
+    padding: 9px 4px;
+    font-size: 12.5px;
+  }
+  .railItem.railIconOnly {
+    flex: 0 0 40px;
+  }
+  .railLabel {
+    overflow: hidden;
+    opacity: 1;
+    text-overflow: ellipsis;
+  }
+  .railIconOnly .railLabel {
+    display: none;
+  }
+  /* Share a place leaves the tab bar. Where the desktop has a close bar at
+     the foot of the screen it goes there, beside the cross (.footShare).
+     Where there is none it floats in the window's bottom right corner,
+     which is this rule; the rail is back in the flow here and clips
+     nothing, so the button is placed from the window. */
+  .railShare,
+  .rail:hover .railShare,
+  .rail:has(:focus-visible) .railShare {
+    position: absolute;
+    right: 14px;
+    bottom: var(--fab-bottom);
+    z-index: 31;
+    justify-content: center;
+    width: 42px;
+    max-width: none;
+    height: 42px;
+    margin: 0;
+    padding: 0;
+    transition: none;
+  }
+  .railShareLabel,
+  .rail:hover .railShareLabel,
+  .rail:has(:focus-visible) .railShareLabel {
+    display: none;
+  }
+  /* The form rises from the foot: over the end of the list, above the round buttons. */
+  .sharePanel {
+    top: auto;
+    right: 8px;
+    bottom: calc(var(--fab-bottom) + 52px);
+    left: 8px;
+    width: auto;
+    max-height: calc(100% - var(--fab-bottom) - 60px);
+    overflow-y: auto;
+  }
+  /* Under the tabs, the width of the window. It stops above the last 100px,
+     where the pink close button floats. */
+  .infoPanel,
+  .infoAt_events,
+  .infoAt_spots,
+  .infoAt_calls {
+    top: 122px;
+    right: 8px;
+    left: 8px;
+    width: auto;
+    max-height: calc(100% - 122px - 104px);
+    margin-inline: 0;
+  }
+  /* The foot is kept clear: the pink close button floats over the last 100px of the window. */
+  .body {
+    gap: 10px;
+    padding: 12px 12px 100px;
+  }
+  .controls {
+    gap: 6px;
+  }
+  /* The "i" leaves the open tab, which has no room for it, and stands
+     after the tabs: the same ink square, turned over while it is open. */
+  .groupInfo {
+    display: none;
+  }
+  .infoPhone {
+    display: flex;
+    flex: 0 0 46px;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--c-ink);
+    border-radius: 14px;
+    background: var(--c-ink);
+    padding: 0;
+    color: var(--c-white);
+    cursor: pointer;
+  }
+  .infoPhone:active {
+    background: var(--c-near-black);
+  }
+  .infoPhone[aria-expanded='true'] {
+    background: var(--c-white);
+    color: var(--c-ink);
+  }
+  .infoPhone:focus-visible {
+    outline: 2px solid var(--c-select);
+    outline-offset: 2px;
+  }
+  .groupLabel {
+    font-size: 15px;
+    line-height: 1.15;
+  }
+  /* Three pages across a phone leave no room for a second line under each. */
+  .groupHint {
+    display: none;
+  }
+  .groupTab {
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 10px 6px;
+  }
+  /* One row: where, what and the order are each an icon (SiteSelect's
+     phoneIcon), and so is every layout (LayoutSwitch). */
+  .filters {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  .pickToggle {
+    min-height: 40px;
+  }
+}
+
+/* The narrowest phones: the filters' row gives up its gaps before anything in it is cut. */
+@media (max-width: 350px) {
+  .filters {
+    gap: 4px;
+  }
+}

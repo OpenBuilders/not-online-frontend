@@ -19,6 +19,11 @@ interface SiteSelectProps {
   /** Inverted, for a filter that is currently doing something. */
   active?: boolean;
   className?: string;
+  /** On a phone the trigger is its icon alone (every option needs one); the list keeps its words. */
+  phoneIcon?: boolean;
+  /** 'lg' fills its container and shows `caption` above the value. */
+  size?: 'md' | 'lg';
+  caption?: string;
 }
 
 /**
@@ -32,7 +37,7 @@ interface SiteSelectProps {
  * while reading "all labels". Here both the closed control and the open
  * menu are ours, and the trigger hugs whatever it currently says.
  */
-export function SiteSelect({ value, onChange, options, ariaLabel, active, className }: SiteSelectProps) {
+export function SiteSelect({ value, onChange, options, ariaLabel, active, className, phoneIcon, size = 'md', caption }: SiteSelectProps) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const current = options.find((o) => o.value === value) ?? options[0];
@@ -64,7 +69,7 @@ export function SiteSelect({ value, onChange, options, ariaLabel, active, classN
   }
 
   return (
-    <div className={cx(styles.root, className)} ref={rootRef}>
+    <div className={cx(styles.root, size === 'lg' && styles.lg, phoneIcon && styles.phoneIcon, className)} ref={rootRef}>
       <button
         type="button"
         className={cx(styles.trigger, active && styles.active)}
@@ -81,10 +86,18 @@ export function SiteSelect({ value, onChange, options, ariaLabel, active, classN
         }}
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label={ariaLabel}
+        aria-label={phoneIcon ? `${ariaLabel}: ${current?.label ?? ''}` : ariaLabel}
+        title={phoneIcon ? current?.label : undefined}
       >
         {current?.icon}
-        <span className={styles.text}>{current?.label ?? ''}</span>
+        {caption ? (
+          <span className={styles.stack}>
+            <span className={styles.caption}>{caption}</span>
+            <span className={styles.text}>{current?.label ?? ''}</span>
+          </span>
+        ) : (
+          <span className={styles.text}>{current?.label ?? ''}</span>
+        )}
         <MaterialIcon name="expand_more" size={15} className={styles.chevron} />
       </button>
 

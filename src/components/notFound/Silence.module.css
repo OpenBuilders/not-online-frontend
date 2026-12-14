@@ -1,0 +1,125 @@
+.page {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(16px, 3vw, 36px);
+  background: #0c0c0f;
+  color: #f4f4f6;
+}
+/* Running: there is nothing to point at, so there is no pointer either.
+   Forced, because the desktop's own pointer is forced on everything (base.css). */
+.page.running,
+.page.running * {
+  cursor: none !important;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  transition: opacity 0.35s;
+}
+/* Everything but the figures leaves when it starts. It keeps its place, so
+   the figures' way to the middle can be measured from where they stand. */
+.rest {
+  transition: opacity 0.35s;
+}
+.running .top,
+.running .rest {
+  opacity: 0;
+}
+.code {
+  font-family: 'DM Mono', ui-monospace, monospace;
+  font-size: 13px;
+  color: #8e8e94;
+}
+.home {
+  font-size: 13px;
+  font-weight: 700;
+  color: #f4f4f6;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.home:hover {
+  color: var(--c-accent);
+}
+
+.centre {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  text-align: center;
+}
+.title {
+  margin: 0;
+  max-width: 14ch;
+  font-family: 'Archivo', sans-serif;
+  font-size: clamp(48px, 8vw, 112px);
+  font-weight: 800;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+/* The two lines of the title. The figures are the part that travels to the
+   middle of the page and counts down there (Silence.tsx sets how far). */
+.digits,
+.title .rest {
+  display: block;
+}
+.digits {
+  font-variant-numeric: tabular-nums;
+  transition: translate 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.intro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+.body {
+  margin: 0;
+  max-width: 42ch;
+  font-size: 16px;
+  line-height: 1.5;
+  color: #b4b4ba;
+  text-wrap: pretty;
+}
+.go {
+  margin-top: 8px;
+  border: none;
+  border-radius: 999px;
+  background: var(--c-accent);
+  padding: 16px 30px;
+  font-family: 'Archivo', sans-serif;
+  font-size: 18px;
+  font-weight: 800;
+  color: #0d1a00;
+  text-decoration: none;
+  cursor: pointer;
+}
+.go:hover {
+  background: var(--c-accent-tint);
+}
+.go:active {
+  background: var(--c-accent-shade-1);
+}
+
+.home:focus-visible,
+.go:focus-visible {
+  outline: 2px solid var(--c-select);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .top,
+  .rest,
+  .digits {
+    transition: none;
+  }
+}

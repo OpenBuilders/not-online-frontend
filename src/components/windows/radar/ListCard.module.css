@@ -1,0 +1,384 @@
+/*
+  The one card every list in Radar uses — list, by date, shelves, Spots,
+  Favourites — so each part sits in the same place on every card:
+
+    [ preview ]  Title ........ [ date ]  (NOT pick)
+    [  heart  ]  (type) fair · (flag) Venue, City
+                 a line or two on why ...... Open ->
+
+  The preview is a square, always, and the card is built to be as tall as
+  the preview and its margin, so the margin round the preview is the same on
+  every side. The heart (Heart.tsx) rides the preview's corner. The date is
+  one field (DateBadge.tsx), beside the title where there is room for both
+  and under it where there is not.
+
+  On a phone the card is a summary and the whole of it opens the details
+  (DetailSheet.tsx): no words on why, no way out, no venue. The NOT pick
+  ring has the card's top right corner, which the heart left free.
+*/
+.card {
+  position: relative;
+  --thumb: 96px;
+  display: grid;
+  grid-template-columns: var(--thumb) minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  border-radius: 14px;
+  background: var(--c-white);
+  padding: 10px;
+  transition: border-color 0.14s;
+  /* By date lays out every listing at once, each with a drawn preview: a
+     card off screen is not rendered until it comes near. The size is the
+     guess that holds its place until then; once seen, the real one is kept. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 118px;
+}
+.card:hover {
+  border-color: rgba(0, 0, 0, 0.3);
+}
+/* Ours are the dark ones: ink ground, white words, lime where it counts. */
+.pick,
+.pick:hover {
+  border-color: #0d0d0f;
+  background: #0d0d0f;
+}
+.pick .title {
+  color: var(--c-white);
+}
+.pick .meta {
+  color: rgba(255, 255, 255, 0.66);
+}
+.pick .meta b {
+  color: var(--c-white);
+}
+.pick .blurb {
+  color: rgba(255, 255, 255, 0.88);
+}
+.pick .aside {
+  color: rgba(255, 255, 255, 0.66);
+}
+/* A pick's preview is turned inside out: a lime ground and a black
+   drawing, where every other card has lime on black. The pictures are
+   lime (or white) on black, so each is greyed, inverted to black on white
+   and multiplied onto the lime. A pick's own poster is left as it is.
+   (.inverse is the same thing outside a card: the details sheet.) */
+.pick .thumb:not(.poster),
+.inverse .thumb:not(.poster) {
+  --mark: #0d0d0f;
+  isolation: isolate;
+  background: var(--c-accent);
+  color: #0d0d0f;
+}
+.pick .thumb:not(.poster) img,
+.inverse .thumb:not(.poster) img {
+  filter: grayscale(1) invert(1) contrast(1.5);
+  mix-blend-mode: multiply;
+}
+.pick .poster {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16);
+}
+/* The date field is a tint of its ground: on ink, a light one. */
+.pick .date {
+  background: rgba(255, 255, 255, 0.16);
+  color: var(--c-white);
+}
+.card.pick .date > * {
+  color: inherit;
+}
+/* Room in the title's line for the ring in the corner. */
+.pick .head {
+  padding-right: 80px;
+}
+.pick .action {
+  border-color: rgba(255, 255, 255, 0.4);
+  background: transparent;
+  color: var(--c-white);
+}
+.pick .action:hover {
+  border-color: var(--c-accent);
+  background: var(--c-accent);
+  color: #0d1a00;
+}
+
+/* Holds the preview and the heart on its corner; the preview clips its own
+   overflow, so the heart lives one level up. */
+.thumbWrap {
+  position: relative;
+  align-self: start;
+  width: var(--thumb);
+  height: var(--thumb);
+  line-height: 0;
+}
+/* A square whatever the card's height. */
+.thumb {
+  position: relative;
+  display: block;
+  width: var(--thumb);
+  height: var(--thumb);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+/* The title and its date: side by side, or the date under the title once
+   the title would be left with less than 150px. */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 4px 8px;
+}
+.title {
+  /* Two lines at most: one long title must not stretch a whole row of cards. */
+  display: -webkit-box;
+  flex: 1 1 150px;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  margin: 0;
+  padding-top: 1px;
+  font-size: 14.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.2px;
+  color: var(--c-ink);
+}
+/* On a phone the title is the button, and its target is the whole card. */
+.open {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+}
+.open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 13px;
+}
+.open:focus-visible {
+  outline: none;
+}
+.open:focus-visible::after {
+  outline: 2px solid var(--c-select);
+  outline-offset: -2px;
+}
+.card:has(.open:active) {
+  border-color: var(--c-ink);
+}
+
+/* What and where, on one line: each fact leads with its mark (the type's
+   icon, the country's flag), a dot between facts. Cut short rather than
+   wrapped; the details have it whole. */
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--c-muted);
+}
+.metaText {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.meta b {
+  font-weight: 700;
+  color: var(--c-dim);
+}
+.fact + .fact::before {
+  content: '·';
+  margin: 0 5px;
+}
+.ico {
+  margin-right: 3px;
+  vertical-align: -3px;
+}
+.factFlag {
+  margin: 0 5px 0 1px;
+  vertical-align: -1px;
+}
+/* Two lines at most: enough to say why, not a review. */
+.blurb {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--c-ink);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+/* The last block: the words on the left, the way out on the right, on the
+   card's bottom edge however tall its neighbour made it. */
+.tail {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  gap: 10px;
+}
+.words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-self: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+/* Who says so, under their words. */
+.aside {
+  margin: 0;
+  overflow: hidden;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--c-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The way out: a small pill, word and arrow on one centre line. An
+   underline never sat right under an icon, so there is none. */
+.action {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 3px;
+  height: 26px;
+  margin-left: auto;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  border-radius: 999px;
+  background: var(--c-white);
+  padding: 0 8px 0 11px;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--c-ink);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.action:hover {
+  border-color: var(--c-ink);
+  background: var(--c-ink);
+  color: var(--c-white);
+}
+.action:active {
+  background: var(--c-near-black);
+  transform: translateY(1px);
+}
+.action:focus-visible {
+  outline: 2px solid var(--c-select);
+  outline-offset: 2px;
+}
+
+/* The ringed NOT pick, in the card's top right corner; the ring overhangs the words by 8px. */
+.card .pickMark {
+  position: absolute;
+  top: 13px;
+  right: 18px;
+  margin: 0;
+}
+
+/* Inline, so it follows the last word of a title that wraps. */
+.checked {
+  display: inline-flex;
+  margin-left: 4px;
+  vertical-align: -2px;
+  color: var(--c-accent-shade-2);
+}
+
+/* The kind of place on the dark square: its icon, or a glyph if that fails. */
+.thumbImg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.spotThumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #141416;
+  color: var(--c-accent);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    transition: none;
+  }
+  .action:active {
+    transform: none;
+  }
+}
+
+/*
+  Phone: the summary. An 80px preview and three short lines beside it that
+  never stand taller than it, so the card is the preview plus the same 10px
+  on every side. Everything read is a size up: 11.5px is a caption on a
+  desk and a strain in the hand.
+*/
+@media (max-width: 760px) {
+  .card {
+    --thumb: 80px;
+    gap: 11px;
+    align-items: center;
+    contain-intrinsic-size: auto 102px;
+  }
+  .thumbWrap {
+    align-self: center;
+  }
+  .body {
+    gap: 4px;
+  }
+  /* The date always under the title here: beside it, it left the title a few words wide. */
+  .title {
+    flex-basis: 100%;
+    padding-top: 0;
+    font-size: 15px;
+  }
+  .meta {
+    font-size: 12.5px;
+  }
+  /* The venue is in the details; the type, the flag and the city carry it here. */
+  .venue {
+    display: none;
+  }
+  /* One line of the words is a taste of them; the rest is a tap away. */
+  .blurb {
+    font-size: 12.5px;
+    line-height: 1.35;
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+    color: var(--c-dim);
+  }
+  .pick .blurb {
+    color: rgba(255, 255, 255, 0.8);
+  }
+}

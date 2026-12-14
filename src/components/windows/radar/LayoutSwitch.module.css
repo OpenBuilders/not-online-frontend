@@ -1,0 +1,68 @@
+.layouts {
+  display: flex;
+  align-items: center;
+  border: 1px solid rgba(0, 0, 0, 0.14);
+  border-radius: 9px;
+  background: var(--c-white);
+  padding: 2px;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  padding: 6px 10px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--c-dim);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ico {
+  display: inline-flex;
+}
+.btn:hover {
+  color: var(--c-ink);
+}
+.btn.on,
+.btn.on:hover {
+  background: var(--c-ink);
+  color: var(--c-white);
+}
+.btn:focus-visible {
+  outline: 2px solid var(--c-select);
+  outline-offset: 1px;
+}
+
+/* Phone: each choice is its icon alone, in a target a thumb can hit, so the
+   switch shares one row with the filters. The words stay for a screen reader. */
+@media (max-width: 760px) {
+  .btn {
+    justify-content: center;
+    width: 40px;
+    height: 36px;
+    padding: 0;
+  }
+  .btn .ico :first-child {
+    font-size: 18px !important;
+  }
+  .word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* The narrowest phones: three filters and three layouts still share the row. */
+@media (max-width: 350px) {
+  .btn {
+    width: 34px;
+  }
+}

@@ -1,0 +1,38 @@
+/* As many columns as fit at a card's minimum, never a stretched lone card. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: 10px;
+  /* Cards in a row share a height, so their hearts and links line up. */
+  align-items: stretch;
+  padding-top: 8px;
+}
+
+/* Fills what is left of the window rather than floating under the header with a blank page below it. */
+.empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 180px;
+  margin-top: 8px;
+  padding: 46px 20px;
+  border: 1px dashed rgba(0, 0, 0, 0.16);
+  border-radius: 16px;
+  text-align: center;
+  color: var(--c-muted);
+}
+.emptyTitle {
+  margin: 6px 0 0;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--c-ink);
+}
+.emptyBody {
+  margin: 0;
+  max-width: 38ch;
+  font-size: 12px;
+  line-height: 1.5;
+}

@@ -1,0 +1,37 @@
+.gate {
+  position: relative;
+  min-height: 240px;
+}
+/* Blurred, faded at the bottom, and capped in height: a taste, not the list. */
+.behind {
+  max-height: 520px;
+  overflow: hidden;
+  filter: blur(7px);
+  opacity: 0.7;
+  pointer-events: none;
+  user-select: none;
+  mask-image: linear-gradient(#000 40%, transparent);
+}
+/* Anywhere on the blur asks the same thing the button does. */
+.scrim {
+  position: absolute;
+  inset: 0;
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+}
+.lockWrap {
+  position: absolute;
+  top: 70px;
+  right: 12px;
+  left: 12px;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.lock {
+  gap: 6px;
+  max-width: 100%;
+  pointer-events: auto;
+}

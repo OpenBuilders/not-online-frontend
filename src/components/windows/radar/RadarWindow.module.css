@@ -87,34 +87,43 @@
   outline: 2px solid var(--c-select);
   outline-offset: -2px;
 }
-/* Share a place, at the foot of the rail: a round button while the rail is closed, a pill with its words once it opens. */
+/* Share a place follows the rail rows: it is always its full width, so the
+   rail's own clip reveals it without moving the pin. Only its words fade in. */
 .railShare {
   flex-shrink: 0;
-  /* A circle with the icon in its middle while the rail is closed; a pill
-     exactly as wide as its icon and words once it opens, no wider. It is
-     set from its left edge, so the icon stays where it was as the pill
-     grows out to the right; the words are always there and only fade in. */
   align-self: flex-start;
   justify-content: flex-start;
-  gap: 7px;
+  gap: 0;
+  width: 156px;
+  min-width: 156px;
   height: 38px;
-  max-width: 38px;
+  max-width: 156px;
   margin-top: auto;
   padding: 0 14px 0 11px;
   overflow: hidden;
   white-space: nowrap;
-  transition: max-width 0.16s ease;
 }
-.railShare > :first-child {
-  flex-shrink: 0;
+.shareIcon {
+  position: absolute;
+  top: 50%;
+  left: 11px;
+  display: grid;
+  width: 16px;
+  height: 16px;
+  place-items: center;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.shareIcon :global(.material-symbols-outlined) {
+  display: block;
+  width: 16px;
+  line-height: 1;
+  text-align: center;
 }
 .railShareLabel {
+  margin-left: 23px;
   opacity: 0;
   transition: opacity 0.14s ease;
-}
-.rail:hover .railShare,
-.rail:has(:focus-visible) .railShare {
-  max-width: 156px;
 }
 .rail:hover .railShareLabel,
 .rail:has(:focus-visible) .railShareLabel {
@@ -128,6 +137,10 @@
   height: 42px;
   border-radius: 50%;
   padding: 0;
+}
+.footShare .shareIcon {
+  left: 50%;
+  transform: translate(-50%, -50%);
 }
 /* What opens from the foot of the rail floats beside it, over the list, and leaves the list where it was. */
 .sharePanel {

@@ -254,7 +254,9 @@ function Radar() {
       aria-label={sharing ? 'Close Share a place' : 'Share a place'}
     >
       {/* On a phone a second cross beside the close button would read as a second way to close the window. */}
-      <MaterialIcon name={sharing ? (phone ? 'keyboard_arrow_down' : 'close') : 'add_location_alt'} size={phone ? 20 : 16} />
+      <span className={styles.shareIcon}>
+        <MaterialIcon name={sharing ? (phone ? 'keyboard_arrow_down' : 'close') : 'add_location_alt'} size={phone ? 20 : 16} />
+      </span>
       {!footSlot && <span className={styles.railShareLabel}>{sharing ? 'Close' : 'Share a place'}</span>}
     </AeroButton>
   );

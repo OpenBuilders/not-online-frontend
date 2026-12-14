@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 import { StickerFrame } from '@/components/widgets/StickerWidget';
 import { WidgetShell } from '@/components/widgets/WidgetShell';
 import { cx } from '@/lib/cx';
 import { useWindowManager } from '@/state/WindowManagerContext';
 import styles from './RadarWidget.module.css';
+import { useRadarCount } from './useRadarCount';
 
 interface Topic {
   label: string;
@@ -54,25 +55,7 @@ interface RadarWidgetProps {
 export function RadarWidget({ desktopRef }: RadarWidgetProps) {
   const blipRefs = useRef<(HTMLDivElement | null)[]>([]);
   const { openWindow } = useWindowManager();
-
-  const [count, setCount] = useState(0);
-  const [countDone, setCountDone] = useState(false);
-
-  useEffect(() => {
-    const target = Math.floor(Math.random() * 400) + 80;
-    const step = Math.max(1, Math.round(target / 40));
-    const id = setInterval(() => {
-      setCount((cur) => {
-        const next = Math.min(target, cur + step);
-        if (next >= target) {
-          clearInterval(id);
-          setCountDone(true);
-        }
-        return next;
-      });
-    }, 28);
-    return () => clearInterval(id);
-  }, []);
+  const count = useRadarCount();
 
   useEffect(() => {
     const pingTimers = new Map<number, ReturnType<typeof setTimeout>>();
@@ -159,7 +142,6 @@ export function RadarWidget({ desktopRef }: RadarWidgetProps) {
             <div className={styles.bottom}>
               <div className={styles.count}>
                 {count.toLocaleString()}
-                {countDone && <span className={styles.plus}>+</span>}
               </div>
               <div className={styles.countLabel}>opportunities found</div>
             </div>

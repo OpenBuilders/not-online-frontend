@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { getRadarFavourites, setRadarFavourite, type RadarFavourites } from '@/api/radar';
 import { daysUntil, isLive, isOnNow, keyDate, type RadarGroup, type RadarItem, type RadarType } from '@/data/radar';
 
 export type Scope = 'global' | 'local';
@@ -112,38 +114,33 @@ export function shelvesFor(group: RadarGroup, items: RadarItem[]): Shelf[] {
 
 // ---- favourites -------------------------------------------------------------
 
-const FAV_KEY = 'nothing.radar.favourites.v2';
-
-function readFavourites(): string[] {
-  try {
-    const raw = localStorage.getItem(FAV_KEY);
-    const parsed = raw ? (JSON.parse(raw) as unknown) : [];
-    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
-  } catch {
-    return [];
-  }
-}
+const EMPTY_FAVOURITES: RadarFavourites = { ids: [] };
 
 /**
- * Saved items, kept in this browser. Like the media kit's posts, this is
- * the one bit of Radar that outlives a reload — something you saved to go
- * to should still be there tomorrow. (v2: the ids changed with the move to
- * real listings, so v1's saved mock ids are left behind.)
+ * Saved items are tied to a signed-in person and loaded from the API. The
+ * browser keeps only React Query's short-lived response cache.
  */
-export function useFavourites() {
-  const [ids, setIds] = useState<string[]>(readFavourites);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(FAV_KEY, JSON.stringify(ids));
-    } catch {
-      // Storage blocked or full — saving silently fails rather than the tab.
-    }
-  }, [ids]);
-
+export function useFavourites(ownerEmail: string | null) {
+  const queryClient = useQueryClient();
+  const queryKey = useMemo(() => ['radar', 'favourites', ownerEmail] as const, [ownerEmail]);
+  const query = useQuery({
+    queryKey,
+    queryFn: getRadarFavourites,
+    enabled: Boolean(ownerEmail),
+  });
+  const ids = query.data?.ids ?? EMPTY_FAVOURITES.ids;
   const toggle = useCallback((id: string) => {
-    setIds((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [id, ...cur]));
-  }, []);
+    if (!ownerEmail) return;
+    const previous = ids;
+    const saved = !previous.includes(id);
+    const next = saved ? [id, ...previous] : previous.filter((current) => current !== id);
+    queryClient.setQueryData<RadarFavourites>(queryKey, { ids: next });
+    void setRadarFavourite(id, saved)
+      .then(() => queryClient.invalidateQueries({ queryKey }))
+      .catch(() => {
+        queryClient.setQueryData<RadarFavourites>(queryKey, { ids: previous });
+      });
+  }, [ids, ownerEmail, queryClient, queryKey]);
 
   const set = useMemo(() => new Set(ids), [ids]);
   return { ids, has: (id: string) => set.has(id), toggle };

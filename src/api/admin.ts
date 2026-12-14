@@ -1,8 +1,10 @@
 import { ApiError } from './auth';
+import type { SpotType } from '@/data/spots';
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
 
 export const ADMIN_USERS_QUERY_KEY = ['admin', 'users'] as const;
+export const ADMIN_SPOTS_QUERY_KEY = ['admin', 'spots'] as const;
 
 export const ADMIN_EMAILS = [
   'michael@tonstarter.com',
@@ -28,8 +30,32 @@ export interface AdminUser {
   isAdministrator: boolean;
 }
 
+export interface AdminSpotSuggestion {
+  id: string;
+  link: string;
+  words: string;
+  submittedBy: string;
+  createdAt: string;
+}
+
+export interface PublishSpotInput {
+  name: string;
+  type: SpotType;
+  city: string;
+  country: string;
+  area?: string;
+  lat?: number | null;
+  lng?: number | null;
+  url?: string;
+  quote?: string;
+}
+
 interface AdminUserListResponse {
   users?: unknown;
+}
+
+interface AdminSpotSuggestionListResponse {
+  spots?: unknown;
 }
 
 interface ErrorResponse {
@@ -101,4 +127,60 @@ export async function removeUser(email: string): Promise<void> {
       : errorBody?.message || `Request failed with status ${response.status}`;
     throw new ApiError(message, response.status);
   }
+}
+
+export async function listSpotSuggestions(): Promise<AdminSpotSuggestion[]> {
+  const response = await fetch(`${API_URL}/admin/spots`, {
+    credentials: 'include',
+  });
+
+  if (!response.ok) throw await adminError(response);
+  const body = (await response.json()) as AdminSpotSuggestionListResponse;
+  if (
+    !Array.isArray(body.spots) ||
+    !body.spots.every(
+      (spot): spot is AdminSpotSuggestion =>
+        typeof spot === 'object' &&
+        spot !== null &&
+        typeof spot.id === 'string' &&
+        typeof spot.link === 'string' &&
+        typeof spot.words === 'string' &&
+        typeof spot.submittedBy === 'string' &&
+        typeof spot.createdAt === 'string',
+    )
+  ) {
+    throw new ApiError('The server returned an invalid response.', response.status);
+  }
+  return body.spots;
+}
+
+export async function publishSpotSuggestion(id: string, input: PublishSpotInput): Promise<{ id: string }> {
+  const response = await fetch(`${API_URL}/admin/spots/${encodeURIComponent(id)}/publish`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+  if (!response.ok) throw await adminError(response);
+  const body = (await response.json()) as { id?: unknown };
+  if (typeof body.id !== 'string') {
+    throw new ApiError('The server returned an invalid response.', response.status);
+  }
+  return { id: body.id };
+}
+
+export async function deleteSpotSuggestion(id: string): Promise<void> {
+  const response = await fetch(`${API_URL}/admin/spots/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    credentials: 'include',
+  });
+  if (!response.ok) throw await adminError(response);
+}
+
+async function adminError(response: Response): Promise<ApiError> {
+  const errorBody = (await response.json().catch(() => null)) as ErrorResponse | null;
+  const message = Array.isArray(errorBody?.message)
+    ? errorBody.message.join(', ')
+    : errorBody?.message || `Request failed with status ${response.status}`;
+  return new ApiError(message, response.status);
 }

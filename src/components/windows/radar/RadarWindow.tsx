@@ -64,6 +64,9 @@ const PAGES: { id: Page; label: string; hint: string }[] = [
   { id: 'calls', label: 'Apply', hint: 'Calls, residencies and grants' },
 ];
 
+/** Presentational switch for the member-only place proposal. */
+const SHARE_SPOT_ENABLED = true;
+
 /**
  * How a listing is laid out. By kind first: it is the layout every list
  * opens in.
@@ -152,7 +155,7 @@ function Radar() {
   const [onPage, setOnPage] = useState<Page>('events');
   const [layout, setLayout] = useState<Layout>(() => readLayout(LAYOUT_KEY, ['list', 'kind', 'date'], 'kind'));
   const [query, setQuery] = useState<RadarQuery>(DEFAULT_QUERY);
-  const favourites = useFavourites();
+  const favourites = useFavourites(logged ? state.email : null);
   /** What floats over the list: the "Share a place" form, or what the open page is about. One at a time. */
   const [panel, setPanel] = useState<'share' | 'info' | null>(null);
   /** The full list under the shelves, once folded or unfolded by hand; until then it follows the rule (allOpen). */
@@ -241,7 +244,7 @@ function Radar() {
   // look at. On a phone it joins the desktop's pink close button at the foot
   // of the screen, so the two round buttons are centred as a pair; where the
   // desktop has no such bar, it takes the window's bottom right corner.
-  const share = logged && (
+  const share = SHARE_SPOT_ENABLED && logged && (
     <AeroButton
       variant={sharing ? 'silver' : 'lime'}
       size="sm"

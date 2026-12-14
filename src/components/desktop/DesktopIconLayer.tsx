@@ -61,7 +61,7 @@ export function DesktopIconLayer({ desktopRef }: DesktopIconLayerProps) {
           x={44}
           y={460}
           desktopRef={desktopRef}
-          onOpen={() => openWindow({ kind: 'admin', title: 'admin', width: 560, height: 560, singleton: true })}
+          onOpen={() => openWindow({ kind: 'admin', title: 'admin', width: 720, height: 680, singleton: true })}
         />
       )}
     </>

@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, type RefObject } from 'react';
 import { StickerFrame } from '@/components/widgets/StickerWidget';
 import { WidgetShell } from '@/components/widgets/WidgetShell';
 import { cx } from '@/lib/cx';
 import { useWindowManager } from '@/state/WindowManagerContext';
 import styles from './RadarBeamWidget.module.css';
+import { useRadarCount } from './useRadarCount';
 
 /*
   Every number below was taken off the approved mockup, not eyeballed: the
@@ -68,7 +69,7 @@ interface RadarBeamWidgetProps {
 export function RadarBeamWidget({ desktopRef }: RadarBeamWidgetProps) {
   const dotRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const { openWindow } = useWindowManager();
-  const [count, setCount] = useState(0);
+  const count = useRadarCount();
 
   const dots = useMemo<Dot[]>(() => {
     const far = DOT_DISTANCES[DOT_DISTANCES.length - 1];
@@ -82,19 +83,6 @@ export function RadarBeamWidget({ desktopRef }: RadarBeamWidgetProps) {
         tone: TONES[ri][di],
       }));
     });
-  }, []);
-
-  useEffect(() => {
-    const target = Math.floor(Math.random() * 400) + 80;
-    const step = Math.max(1, Math.round(target / 40));
-    const id = setInterval(() => {
-      setCount((cur) => {
-        const next = Math.min(target, cur + step);
-        if (next >= target) clearInterval(id);
-        return next;
-      });
-    }, 28);
-    return () => clearInterval(id);
   }, []);
 
   useEffect(() => {

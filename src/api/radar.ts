@@ -7,11 +7,8 @@ import { SPOT_TYPES, type SpotType } from '@/data/spots';
  *
  * Everything Radar shows is a `RadarData`: the listings (events and open
  * calls) and the spots, each record complete in itself. The interface reads
- * it through `getRadar()` and never from a data file, so where the records
- * live is this module's business alone:
- *
- * - today they are built from the files in src/data (radarSeed.ts);
- * - with `VITE_RADAR_SOURCE=api` they are fetched from the database's API.
+ * it through `getRadar()` and never from a data file. The records come from
+ * the database's API.
  *
  * What the API has to return is exactly the shape below. A record is a
  * read model, joined on the server: a listing carries its city and country
@@ -124,10 +121,23 @@ export interface SpotSuggestion {
   words: string;
 }
 
+export interface RadarFavourites {
+  ids: string[];
+}
+
+export interface RadarCount {
+  items: number;
+  spots: number;
+  total: number;
+}
+
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
-const FROM_API = import.meta.env.VITE_RADAR_SOURCE === 'api';
-/** Where the database answers. Proposed paths: nothing serves them yet. */
-const PATH = { data: '/radar', suggestions: '/radar/spot-suggestions' };
+/** Where the Radar API answers. */
+const PATH = { data: '/radar', count: '/radar/count', suggestions: '/radar/spot-suggestions' };
+
+/** All Radar readers share one cached API response. */
+export const RADAR_QUERY_KEY = ['radar'] as const;
+export const RADAR_FRESH_FOR = 5 * 60_000;
 
 const LISTING_TYPES: Record<RadarGroup, readonly string[]> = { event: EVENT_TYPES, call: CALL_TYPES };
 
@@ -154,30 +164,54 @@ async function fromApi(): Promise<unknown> {
   return response.json();
 }
 
-/** The files in src/data, as their own chunk: it is fetched like data, not shipped with the window. */
-const fromSeed = async (): Promise<unknown> => (await import('@/data/radarSeed')).RADAR_SEED;
-
 /** Every listing and every spot. The only way Radar's records reach the interface. */
-export const getRadar = async (): Promise<RadarData> => clean(await (FROM_API ? fromApi() : fromSeed()));
+export const getRadar = async (): Promise<RadarData> => clean(await fromApi());
 
-const SUGGESTIONS_KEY = 'nothing.radar.spotSuggestions.v1';
+/** Counts the records without transferring the full Radar payload. */
+export async function getRadarCount(): Promise<RadarCount> {
+  const response = await fetch(`${API_URL}${PATH.count}`, { credentials: 'include' });
+  if (!response.ok) throw new Error(`The radar count did not load (${response.status}).`);
+  const data = (await response.json()) as Partial<RadarCount>;
+  const items = typeof data.items === 'number' && Number.isInteger(data.items) && data.items >= 0 ? data.items : 0;
+  const spots = typeof data.spots === 'number' && Number.isInteger(data.spots) && data.spots >= 0 ? data.spots : 0;
+  return { items, spots, total: items + spots };
+}
 
-/** Sends a tip about a place. Without the API it queues in this browser, as the prototype always did. */
+function favouritesPath(recordId?: string) {
+  const base = '/radar/favourites';
+  return recordId ? `${base}/${encodeURIComponent(recordId)}` : base;
+}
+
+async function favouritesError(response: Response): Promise<Error> {
+  const body = (await response.json().catch(() => null)) as { message?: string | string[] } | null;
+  const message = Array.isArray(body?.message) ? body.message.join(', ') : body?.message;
+  return new Error(message || `The favourite did not save (${response.status}).`);
+}
+
+/** Favourites belong to the signed-in user, never to a browser. */
+export async function getRadarFavourites(): Promise<RadarFavourites> {
+  const response = await fetch(`${API_URL}${favouritesPath()}`, { credentials: 'include' });
+  if (!response.ok) throw await favouritesError(response);
+  const data = (await response.json()) as Partial<RadarFavourites>;
+  return { ids: Array.isArray(data.ids) ? data.ids.filter((id): id is string => typeof id === 'string') : [] };
+}
+
+/** Makes the server's saved state match `saved`. */
+export async function setRadarFavourite(recordId: string, saved: boolean): Promise<void> {
+  const response = await fetch(`${API_URL}${favouritesPath(recordId)}`, {
+    method: saved ? 'PUT' : 'DELETE',
+    credentials: 'include',
+  });
+  if (!response.ok) throw await favouritesError(response);
+}
+
+/** Sends a tip about a place to the Radar API. */
 export async function suggestSpot(suggestion: SpotSuggestion): Promise<void> {
-  if (FROM_API) {
-    const response = await fetch(`${API_URL}${PATH.suggestions}`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(suggestion),
-    });
-    if (!response.ok) throw new Error(`The place was not sent (${response.status}).`);
-    return;
-  }
-  try {
-    const queue = JSON.parse(localStorage.getItem(SUGGESTIONS_KEY) ?? '[]') as unknown[];
-    localStorage.setItem(SUGGESTIONS_KEY, JSON.stringify([{ ...suggestion, at: new Date().toISOString() }, ...queue]));
-  } catch {
-    // Storage blocked: the thank-you still shows; nothing else depends on it.
-  }
+  const response = await fetch(`${API_URL}${PATH.suggestions}`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(suggestion),
+  });
+  if (!response.ok) throw new Error(`The place was not sent (${response.status}).`);
 }

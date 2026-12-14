@@ -1,14 +1,11 @@
 import { useMemo, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { getRadar } from '@/api/radar';
+import { getRadar, RADAR_FRESH_FOR, RADAR_QUERY_KEY } from '@/api/radar';
 import { AeroButton } from '@/components/shared/AeroButton';
 import { MaterialIcon } from '@/components/shared/MaterialIcon';
 import { cx } from '@/lib/cx';
 import { buildCatalogue, CatalogueContext } from './catalogue';
 import styles from './RadarData.module.css';
-
-/** How long the records are taken as fresh; after it, opening or coming back to the window asks again. */
-const FRESH_FOR = 5 * 60_000;
 
 /**
  * Loads Radar's records (getRadar, @/api/radar) and hands them to the
@@ -21,7 +18,7 @@ const FRESH_FOR = 5 * 60_000;
  * gets the "did not load" screen, with the way to try again.
  */
 export function RadarData({ children }: { children: ReactNode }) {
-  const { data, isError, isFetching, refetch } = useQuery({ queryKey: ['radar'], queryFn: getRadar, staleTime: FRESH_FOR });
+  const { data, isError, isFetching, refetch } = useQuery({ queryKey: RADAR_QUERY_KEY, queryFn: getRadar, staleTime: RADAR_FRESH_FOR });
   const catalogue = useMemo(() => (data ? buildCatalogue(data) : null), [data]);
 
   if (catalogue) return <CatalogueContext value={catalogue}>{children}</CatalogueContext>;

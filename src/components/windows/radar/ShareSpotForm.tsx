@@ -9,7 +9,7 @@ import styles from './ShareSpotForm.module.css';
  * place and a few words from you. The rest — what kind of place, which
  * city, where exactly — we look up ourselves, so the form costs a tip
  * about as much as sending a friend a link. Where a tip goes is suggestSpot's
- * business (@/api/radar): this browser's storage until there is a server.
+ * business (@/api/radar): it is sent to the server.
  */
 export function ShareSpotForm({ onDone }: { onDone: () => void }) {
   const [link, setLink] = useState('');

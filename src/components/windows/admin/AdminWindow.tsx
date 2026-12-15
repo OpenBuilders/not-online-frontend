@@ -246,6 +246,10 @@ function SpotsPanel() {
                 <a className={styles.spotLink} href={suggestion.link} target="_blank" rel="noreferrer">
                   {suggestion.link}
                 </a>
+                <p className={styles.spotWords}>
+                  {SPOT_TYPES[suggestion.type].label} · {suggestion.city}, {suggestion.country}
+                </p>
+                <p className={styles.spotWords}>by {suggestion.author}</p>
                 {suggestion.words && <p className={styles.spotWords}>{suggestion.words}</p>}
                 <p className={styles.submissionMeta}>
                   {suggestion.submittedBy} · {formatDate(suggestion.createdAt)}
@@ -297,9 +301,10 @@ function PublishForm({
   onPublish: (input: PublishSpotInput) => Promise<void>;
 }) {
   const [name, setName] = useState('');
-  const [type, setType] = useState<SpotType>('odd');
-  const [city, setCity] = useState('');
-  const [country, setCountry] = useState('');
+  const [type, setType] = useState<SpotType>(suggestion.type);
+  const [city, setCity] = useState(suggestion.city);
+  const [country, setCountry] = useState(suggestion.country);
+  const [author, setAuthor] = useState(suggestion.author);
   const [quote, setQuote] = useState(suggestion.words);
   const [saving, setSaving] = useState(false);
 
@@ -313,6 +318,7 @@ function PublishForm({
         type,
         city,
         country,
+        author,
         quote,
       });
     } finally {
@@ -344,6 +350,10 @@ function PublishForm({
         <label>
           Country
           <input value={country} onChange={(event) => setCountry(event.target.value)} required disabled={saving} />
+        </label>
+        <label>
+          Recommended by
+          <input value={author} onChange={(event) => setAuthor(event.target.value)} required disabled={saving} />
         </label>
         <label className={styles.publishWide}>
           Note <span>(optional)</span>

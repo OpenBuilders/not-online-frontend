@@ -119,6 +119,10 @@ export interface RadarData {
 export interface SpotSuggestion {
   link: string;
   words: string;
+  type: SpotType;
+  city: string;
+  country: string;
+  author: string;
 }
 
 export interface RadarFavourites {

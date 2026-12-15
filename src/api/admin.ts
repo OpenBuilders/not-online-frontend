@@ -1,5 +1,5 @@
 import { ApiError } from './auth';
-import type { SpotType } from '@/data/spots';
+import { SPOT_TYPES, type SpotType } from '@/data/spots';
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
 
@@ -34,6 +34,10 @@ export interface AdminSpotSuggestion {
   id: string;
   link: string;
   words: string;
+  type: SpotType;
+  city: string;
+  country: string;
+  author: string;
   submittedBy: string;
   createdAt: string;
 }
@@ -43,6 +47,7 @@ export interface PublishSpotInput {
   type: SpotType;
   city: string;
   country: string;
+  author: string;
   area?: string;
   lat?: number | null;
   lng?: number | null;
@@ -145,6 +150,11 @@ export async function listSpotSuggestions(): Promise<AdminSpotSuggestion[]> {
         typeof spot.id === 'string' &&
         typeof spot.link === 'string' &&
         typeof spot.words === 'string' &&
+        typeof spot.type === 'string' &&
+        spot.type in SPOT_TYPES &&
+        typeof spot.city === 'string' &&
+        typeof spot.country === 'string' &&
+        typeof spot.author === 'string' &&
         typeof spot.submittedBy === 'string' &&
         typeof spot.createdAt === 'string',
     )
